@@ -111,7 +111,7 @@ a.btn{text-decoration:none;display:inline-block}
 .chip{border:0;border-radius:10px;padding:8px 11px;background:var(--fill);font-size:14px;font-weight:600;color:var(--text)}
 .chip.on{background:var(--accent);color:#fff}
 .chgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
-.chbtn{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 3px;border-radius:12px;font-size:11px;font-weight:700;text-decoration:none;border:1.5px solid transparent;background:color-mix(in srgb,var(--cc) 11%,var(--card));color:var(--cc)}
+.chbtn{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;line-height:1.15;word-break:break-word;padding:10px 3px;border-radius:12px;font-size:11px;font-weight:700;text-decoration:none;border:1.5px solid transparent;background:color-mix(in srgb,var(--cc) 11%,var(--card));color:var(--cc)}
 .chbtn.pref{border-color:color-mix(in srgb,var(--cc) 65%,transparent);background:color-mix(in srgb,var(--cc) 18%,var(--card))}
 .chbtn.off{opacity:.42}
 .chbtn i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--cc);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700}
@@ -173,14 +173,41 @@ const APP_URL = "vong-tron-ket-noi.html";
 const HOME_URL = "index.html";
 const TZ = "Asia/Ho_Chi_Minh";
 const LS_KEY = "vongtronketnoi-v1";
-const CH = {
-  inperson: { t: "Gặp mặt",  a: "Hẹn gặp", i: "☕", c: "#ff9500" },
-  call:     { t: "Gọi điện", a: "Gọi",     i: "✆", c: "#34c759" },
-  sms:      { t: "Nhắn tin", a: "Nhắn tin", i: "✉", c: "#007aff" },
-  facebook: { t: "Facebook", a: "Facebook", i: "f", c: "#1877f2" },
-  zalo:     { t: "Zalo",     a: "Zalo",     i: "Z", c: "#0068ff" },
+/* Kênh có sẵn. kind quyết định nút hành động:
+   tel / sms / invite (soạn sẵn tin rủ qua SMS) / zalo / facebook / whatsapp / wechat /
+   offline (chỉ ghi nhận) / link (mở link mẫu, {v} = giá trị trường riêng của từng người) */
+const BUILTIN_CH = {
+  inperson: { t: "Gặp mặt",  a: "Hẹn gặp",  i: "☕", c: "#ff9500", kind: "invite", msg: "Chào {ten}, dạo này bạn thế nào? Tuần này mình hẹn nhau cà phê nhé?" },
+  call:     { t: "Gọi điện", a: "Gọi",      i: "✆",  c: "#34c759", kind: "tel" },
+  sms:      { t: "Nhắn tin", a: "Nhắn tin", i: "✉",  c: "#007aff", kind: "sms" },
+  zalo:     { t: "Zalo",     a: "Zalo",     i: "Z",  c: "#0068ff", kind: "zalo" },
+  facebook: { t: "Facebook", a: "Facebook", i: "f",  c: "#1877f2", kind: "facebook" },
+  whatsapp: { t: "WhatsApp", a: "WhatsApp", i: "W",  c: "#25d366", kind: "whatsapp", field: "WhatsApp (để trống sẽ dùng SĐT)", ph: "+84 912 345 678" },
+  wechat:   { t: "WeChat",   a: "WeChat",   i: "微", c: "#07c160", kind: "wechat", field: "WeChat ID", ph: "wxid_... hoặc tên WeChat" },
+  drink:    { t: "Nhậu",     a: "Rủ nhậu",  i: "🍻", c: "#c98a00", kind: "invite", msg: "Ê {ten}, lâu rồi chưa ngồi, tuần này làm vài ly không?" },
+  sport:    { t: "Thể thao", a: "Rủ chơi",  i: "🏸", c: "#30b0c7", kind: "invite", msg: "Chào {ten}, cuối tuần này đi đánh pickleball/cầu lông với mình không?" },
+  referral: { t: "Bạn bè giới thiệu", a: "Ghi giới thiệu", i: "🤝", c: "#5856d6", kind: "offline" },
 };
-const CH_KEYS = Object.keys(CH);
+const CH_KIND_T = { offline: "Chỉ ghi nhận (hoạt động trực tiếp)", invite: "Gửi tin rủ qua SMS", link: "Mở link / ứng dụng" };
+const CH_FALLBACK = { id: "_", t: "Kênh khác", a: "Ghi nhận", i: "•", c: "#8e8e93", kind: "offline" };
+/** Tất cả kênh (cả kênh đã ẩn/xoá) — dùng để hiển thị lịch sử cũ */
+function chAll() {
+  const ov = S.settings.chOverride || {};
+  const built = Object.entries(BUILTIN_CH).map(([id, x]) => {
+    const o = ov[id] || {};
+    return { ...x, id, t: String(o.t || x.t), a: String(o.t ? o.a || o.t : x.a), i: okIcon(o.i || x.i, x.i), c: okHex(o.c || x.c), hidden: !!o.hidden, builtin: true };
+  });
+  const custom = (Array.isArray(S.settings.customCh) ? S.settings.customCh : []).filter((x) => x && x.id && x.t).map((x) => ({
+    id: String(x.id), t: String(x.t), a: String(x.a || x.t), i: okIcon(x.i, "★"), c: okHex(x.c),
+    kind: ["offline", "invite", "link"].includes(x.kind) ? x.kind : "offline",
+    msg: String(x.msg || ""), tpl: String(x.tpl || ""), field: x.kind === "link" ? String(x.field || x.t) : "", ph: String(x.ph || ""),
+    hidden: !!x.hidden, deleted: !!x.deleted, custom: true,
+  }));
+  return [...built, ...custom];
+}
+/** Kênh đang dùng (không ẩn, không xoá) */
+const chList = () => chAll().filter((x) => !x.hidden && !x.deleted);
+const ch = (id) => chAll().find((x) => x.id === id) || { ...CH_FALLBACK, id: id || "_" };
 const DEFAULT_GROUPS = [
   { id: "core",      name: "Cốt lõi",     icon: "♥", color: "#ff3b30", freq: 7  },
   { id: "strategic", name: "Chiến lược",  icon: "◆", color: "#af52de", freq: 30 },
@@ -188,7 +215,7 @@ const DEFAULT_GROUPS = [
   { id: "client",    name: "Khách hàng",  icon: "★", color: "#007aff", freq: 30 },
   { id: "colleague", name: "Đồng nghiệp", icon: "◈", color: "#ff9500", freq: 14 },
 ];
-const PERSONA_ICONS = ["♥", "◆", "◉", "★", "◈", "☀", "⚡", "❖", "✦", "⚑"];
+const ICON_PRESETS = ["♥", "◆", "◉", "★", "◈", "☀", "⚡", "❖", "✦", "⚑", "👑", "💼", "🤝", "🎯", "💡", "🏠", "🎓", "🏢", "💰", "📈", "🛠️", "🌱", "🔥", "❤️", "👨‍👩‍👧", "🍻", "☕", "🏸", "⚽", "⛳", "✈️", "🎵", "📚", "🙏", "🧭", "🏥"];
 const PALETTE = ["#ff3b30","#ff9500","#ffcc00","#34c759","#00c7be","#30b0c7","#007aff","#5856d6","#af52de","#ff2d55","#a2845e","#8e8e93"];
 const SOON = 3;
 
@@ -216,7 +243,13 @@ const fmt = (s) => { const [y, m, d] = s.split("-"); return d + "/" + m + "/" + 
 const WD = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const fmtDay = (s) => WD[parse(s).getDay()] + ", " + fmt(s).slice(0, 5);
 const okHex = (h) => /^#[0-9a-f]{6}$/i.test(h || "") ? h : "#8e8e93";
-const okIcon = (ic) => PERSONA_ICONS.includes(ic) ? ic : "◉";
+/** Icon tự do: emoji hoặc tối đa 2 ký tự (tính theo ký tự hiển thị, emoji ghép vẫn giữ nguyên) */
+function okIcon(ic, fb = "◉") {
+  const s = String(ic ?? "").replace(/[<>"'&\s]/g, "");
+  if (!s) return fb;
+  try { return [...new Intl.Segmenter("vi", { granularity: "grapheme" }).segment(s)].slice(0, 2).map((x) => x.segment).join(""); }
+  catch (e) { return Array.from(s).slice(0, 2).join(""); }
+}
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
 
 const dueDate = (c) => addDays(c.last, Math.max(1, c.freq | 0));
@@ -259,24 +292,52 @@ function fbUrl(c) {
   if (/(facebook\.com|fb\.com|m\.me)/i.test(s)) return "https://" + s.replace(/^\/+/, "");
   return "https://www.facebook.com/" + encodeURIComponent(s.replace(/^@/, ""));
 }
-function chHref(c, ch) {
-  const n = dial(c.phone);
-  switch (ch) {
-    case "call": return n ? "tel:" + n : null;
+/** SĐT quốc tế không dấu + (wa.me cần dạng 84912345678) */
+function intlDigits(p) {
+  const t = String(p || "").trim(); let d = t.replace(/\D/g, "");
+  if (!d) return "";
+  if (!t.startsWith("+") && d.startsWith("0")) d = "84" + d.slice(1);
+  return d.length >= 8 ? d : "";
+}
+/** Chặn scheme nguy hiểm trong link tự cấu hình */
+const safeUrl = (u) => (/^\s*(javascript|data|vbscript|file|blob):/i.test(u || "") || !/^[a-z][a-z0-9+.-]*:/i.test(u || "") ? null : u.trim());
+const extraVal = (c, id) => String((c.extra || {})[id] || "").trim();
+const inviteMsg = (c, x) => String(x.msg || "Chào {ten}, dạo này bạn thế nào? Hôm nào gặp nhau nhé!").replace(/\{ten\}/g, firstName(c.name));
+function chHref(c, id) {
+  const x = ch(id), n = dial(c.phone), v = extraVal(c, id);
+  switch (x.kind) {
+    case "tel": return n ? "tel:" + n : null;
     case "sms": return n ? "sms:" + n : null;
-    case "inperson": return n ? "sms:" + n + "&body=" + encodeURIComponent(`Chào ${firstName(c.name)}, dạo này bạn thế nào? Tuần này mình hẹn nhau cà phê nhé?`) : null;
+    case "invite": return n ? "sms:" + n + "&body=" + encodeURIComponent(inviteMsg(c, x)) : null;
     case "zalo": return zaloUrl(c);
     case "facebook": return fbUrl(c);
+    case "whatsapp": { const d = intlDigits(v || c.phone); return d ? "https://wa.me/" + d : null; }
+    case "wechat": return v ? "weixin://" : null;   // WeChat không có link mở chat theo ID → mở app + tự chép ID
+    case "link": {
+      if (!v) return null;
+      if (/^https:\/\//i.test(v)) return v;
+      if (!x.tpl) return null;
+      return safeUrl(x.tpl.includes("{v}") ? x.tpl.replace(/\{v\}/g, encodeURIComponent(v)) : x.tpl);
+    }
   }
-  return null;
+  return null; // offline
+}
+/** Nút bấm cho 1 kênh: link (mở app) | log (ghi nhận) | missing (thiếu thông tin) */
+function chAction(c, id) {
+  const x = ch(id), href = chHref(c, id);
+  if (href) return { type: "link", href, x };
+  if (x.kind === "offline" || x.kind === "invite") return { type: "log", x };
+  return { type: "missing", x };
 }
 
 /* ---------- Lưu trữ ---------- */
 function clean(c) {
   return {
     id: c.id, name: String(c.name || "").trim(), groupId: c.groupId || "", freq: Math.max(1, Math.min(365, c.freq | 0)),
-    last: c.last, channel: CH[c.channel] ? c.channel : "sms", phone: c.phone || "", zalo: c.zalo || "", facebook: c.facebook || "",
+    last: c.last, channel: typeof c.channel === "string" && c.channel ? c.channel.slice(0, 60) : "sms", phone: c.phone || "", zalo: c.zalo || "", facebook: c.facebook || "",
     context: c.context || "", value: c.value || "", photo: c.photo || "",
+    extra: Object.fromEntries(Object.entries(c.extra && typeof c.extra === "object" ? c.extra : {}).filter(([k, v]) => k && String(v || "").trim()).slice(0, 40).map(([k, v]) => [String(k).slice(0, 60), String(v).trim().slice(0, 300)])),
+    fields: (Array.isArray(c.fields) ? c.fields : []).filter((f) => f && String(f.k || "").trim() && String(f.v || "").trim()).slice(0, 20).map((f) => ({ k: String(f.k).trim().slice(0, 60), v: String(f.v).trim().slice(0, 500) })),
     history: (c.history || []).slice(0, 300), createdAt: c.createdAt || Date.now(),
   };
 }
@@ -374,9 +435,9 @@ function gtag(c) {
   return g ? `<span class="gtag" style="--g:${okHex(g.color)}"><span>${esc(okIcon(g.icon))}</span>${esc(g.name)}</span>` : `<span>• Chưa phân nhóm</span>`;
 }
 function chRound(c) {
-  const ch = CH[c.channel] ? c.channel : "sms", href = chHref(c, ch), x = CH[ch];
-  if (!href) return `<button class="chround" style="background:${x.c}" data-act="log" data-id="${esc(c.id)}" data-ch="${ch}" aria-label="${esc(x.a)}">${x.i}</button>`;
-  return `<a class="chround" style="background:${x.c}" href="${esc(href)}" target="_blank" rel="noopener" data-act="ch" data-id="${esc(c.id)}" data-ch="${ch}" aria-label="${esc(x.a + " " + c.name)}">${x.i}</a>`;
+  const id = c.channel, act = chAction(c, id), x = act.x;
+  if (act.type === "link") return `<a class="chround" style="background:${okHex(x.c)}" href="${esc(act.href)}" target="_blank" rel="noopener" data-act="ch" data-id="${esc(c.id)}" data-ch="${esc(id)}" aria-label="${esc(x.a + " " + c.name)}">${esc(x.i)}</a>`;
+  return `<button class="chround" style="background:${okHex(x.c)}" data-act="${act.type === "log" ? "log" : "missing"}" data-id="${esc(c.id)}" data-ch="${esc(id)}" aria-label="${esc(x.a)}">${esc(x.i)}</button>`;
 }
 
 /* ---------- Render ---------- */
@@ -439,7 +500,7 @@ function homeView() {
 function dueRow({ c, d }) {
   const s = statusOf(d);
   return `<div class="row tap" data-act="open" data-id="${esc(c.id)}">${avatar(c)}
-    <div class="grow"><div class="name">${esc(c.name)}</div><div class="meta"><span class="c-${s}" style="font-weight:600">${esc(dueText(d))}</span> · ${gtag(c)} · ${esc(CH[c.channel]?.t || "")}</div></div>
+    <div class="grow"><div class="name">${esc(c.name)}</div><div class="meta"><span class="c-${s}" style="font-weight:600">${esc(dueText(d))}</span> · ${gtag(c)} · ${esc(ch(c.channel).t)}</div></div>
     ${chRound(c)}<button class="check" data-act="log" data-id="${esc(c.id)}" aria-label="Xác nhận đã kết nối với ${esc(c.name)}">✓</button></div>`;
 }
 
@@ -466,7 +527,7 @@ function updateContacts() {
   let list = all.map((c) => ({ c, d: daysUntil(c) }))
     .filter((x) => S.gf === "all" || x.c.groupId === S.gf)
     .filter((x) => S.sf === "all" || statusOf(x.d) === S.sf)
-    .filter((x) => !q || norm(x.c.name + " " + x.c.context + " " + x.c.value).includes(q) || String(x.c.phone).includes(S.q.trim()));
+    .filter((x) => !q || norm([x.c.name, x.c.context, x.c.value, ...Object.values(x.c.extra || {}), ...(x.c.fields || []).map((f) => f.k + " " + f.v)].join(" ")).includes(q) || String(x.c.phone).includes(S.q.trim()));
   const order = Object.fromEntries(gs.map((g, i) => [g.id, i]));
   if (S.sort === "due") list.sort((a, b) => a.d - b.d);
   else if (S.sort === "name") list.sort((a, b) => firstName(a.c.name).localeCompare(firstName(b.c.name), "vi") || a.c.name.localeCompare(b.c.name, "vi"));
@@ -484,7 +545,7 @@ function updateContacts() {
 /* Lịch sử & Thống kê tuần */
 function historyShell() {
   return `<input class="search" id="hq" type="search" placeholder="Tìm theo tên hoặc ghi chú" value="${esc(S.hq)}" autocomplete="off">
-  <div class="filters"><select data-change="hch" aria-label="Lọc kênh"><option value="all">Tất cả kênh</option>${CH_KEYS.map((k) => `<option value="${k}">${CH[k].t}</option>`).join("")}</select></div>
+  <div class="filters"><select data-change="hch" aria-label="Lọc kênh"><option value="all">Tất cả kênh</option>${chAll().filter((x) => !x.deleted).map((x) => `<option value="${esc(x.id)}">${esc(x.i + " " + x.t)}</option>`).join("")}</select></div>
   <div id="hlist"></div>`;
 }
 function startOfWeek(dStr) {
@@ -552,8 +613,8 @@ function updateHistory() {
   for (const { c, h: it } of items) {
     const m = it.date.slice(0, 7);
     if (m !== month) { if (month) body += `</div>`; month = m; body += `<div class="section-title">Tháng ${+m.slice(5)}, ${m.slice(0, 4)}</div><div class="card list">`; }
-    const x = CH[it.channel] || CH.sms;
-    body += `<div class="row"><div class="hist-ic" style="background:${x.c}">${x.i}</div>
+    const x = ch(it.channel);
+    body += `<div class="row"><div class="hist-ic" style="background:${okHex(x.c)}">${esc(x.i)}</div>
       <div class="grow" data-act="open" data-id="${esc(c.id)}" style="cursor:pointer"><div class="name">${esc(c.name)}</div><div class="meta">${esc(x.t)} · ${esc(fmtDay(it.date))}</div>${it.note ? `<div class="meta" style="white-space:normal;color:var(--text)">${esc(it.note)}</div>` : ""}</div>
       <button class="del" data-act="hdel" data-id="${esc(c.id)}" data-hid="${esc(it.id)}" aria-label="Xoá lần tương tác">✕</button></div>`;
   }
@@ -581,6 +642,10 @@ function settingsView() {
   <div class="section-title">Mẫu người kết nối (Nhóm & Icon)</div>
   <div class="card list">${gs.map((g) => `<div class="row tap" data-act="gedit" data-gid="${esc(g.id)}" style="--g:${okHex(g.color)}"><div class="avatar" style="width:34px;height:34px;font-size:15px">${esc(okIcon(g.icon))}</div><div class="grow"><div class="name">${esc(g.name)}</div><div class="meta">Mặc định mỗi ${g.freq} ngày · ${contactList().filter((c) => c.groupId === g.id).length} người</div></div><span class="meta">›</span></div>`).join("")}
   <div class="row tap" data-act="gnew"><div class="grow" style="color:var(--accent);font-weight:600">+ Thêm mẫu người kết nối</div></div></div>
+  <div class="section-title">Kênh kết nối</div>
+  <div class="card list">${chAll().filter((x) => !x.deleted).map((x) => `<div class="row tap" data-act="cedit" data-cid="${esc(x.id)}"${x.hidden ? ' style="opacity:.5"' : ""}><div class="hist-ic" style="background:${okHex(x.c)}">${esc(x.i)}</div><div class="grow"><div class="name">${esc(x.t)}${x.hidden ? " · đã ẩn" : ""}</div><div class="meta">${esc(x.custom ? (CH_KIND_T[x.kind] || "") + (x.kind === "link" ? " · trường: " + x.field : "") : "Có sẵn")}</div></div><span class="meta">›</span></div>`).join("")}
+  <div class="row tap" data-act="cnew"><div class="grow" style="color:var(--accent);font-weight:600">+ Thêm kênh (Telegram, LinkedIn, Email, Golf…)</div></div></div>
+  <p class="hint">Kênh mới có thể kèm một trường riêng (VD: Telegram username) để nhập cho từng người, và hiện thành nút bấm nhanh.</p>
   <div class="section-title">Cài lên màn hình chính iPhone</div>
   <div class="card" style="padding:12px 14px;font-size:14px;line-height:1.5">Mở file <code>${esc(APP_URL)}</code> bằng <b>Safari</b> trên iPhone → bấm nút <b>Chia sẻ</b> ⬆︎ → chọn <b>“Thêm vào MH chính”</b>.</div>
   <div class="section-title">Dữ liệu & Sao lưu</div>
@@ -605,15 +670,19 @@ const head = (title, right) => `<div class="sheet-head"><button class="linkbtn" 
 function detailSheet(c) {
   const d = daysUntil(c), s = statusOf(d), g = groupOf(c), since = -diff(today(), c.last);
   const prog = Math.min(100, Math.round((since / Math.max(1, c.freq)) * 100));
-  const chs = [c.channel, ...CH_KEYS.filter((k) => k !== c.channel)];
+  // Kênh ưu tiên đứng đầu; ẩn các kênh thiếu thông tin (trừ kênh ưu tiên) cho gọn
+  const chs = [c.channel, ...chList().map((x) => x.id).filter((k) => k !== c.channel)];
   const chBtns = chs.map((k) => {
-    const x = CH[k], href = chHref(c, k), pref = k === c.channel ? " pref" : "";
-    if (href) return `<a class="chbtn${pref}" style="--cc:${x.c}" href="${esc(href)}" target="_blank" rel="noopener" data-act="ch" data-id="${esc(c.id)}" data-ch="${k}"><i>${x.i}</i>${x.a}</a>`;
-    if (k === "inperson") return `<button class="chbtn${pref}" style="--cc:${x.c}" data-act="log" data-id="${esc(c.id)}" data-ch="inperson"><i>${x.i}</i>Ghi gặp</button>`;
-    return `<button class="chbtn off${pref}" style="--cc:${x.c}" data-act="missing" data-ch="${k}"><i>${x.i}</i>${x.a}</button>`;
+    const act = chAction(c, k), x = act.x, pref = k === c.channel ? " pref" : "", st = `--cc:${okHex(x.c)}`;
+    if (act.type === "link") return `<a class="chbtn${pref}" style="${st}" href="${esc(act.href)}" target="_blank" rel="noopener" data-act="ch" data-id="${esc(c.id)}" data-ch="${esc(k)}"><i>${esc(x.i)}</i>${esc(x.a)}</a>`;
+    if (act.type === "log") return `<button class="chbtn${pref}" style="${st}" data-act="log" data-id="${esc(c.id)}" data-ch="${esc(k)}"><i>${esc(x.i)}</i>${esc(x.kind === "invite" ? "Ghi " + x.t.toLowerCase() : x.a)}</button>`;
+    return pref ? `<button class="chbtn off${pref}" style="${st}" data-act="missing" data-ch="${esc(k)}"><i>${esc(x.i)}</i>${esc(x.a)}</button>` : "";
   }).join("");
   const hist = (c.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5);
-  const copyRow = (label, val) => val ? `<div class="kv"><span>${label}</span><b>${esc(val)}<button class="copy" data-act="copy" data-val="${esc(val)}">Chép</button></b></div>` : "";
+  const copyRow = (label, val) => val ? `<div class="kv"><span>${esc(label)}</span><b style="word-break:break-word">${esc(val)}<button class="copy" data-act="copy" data-val="${esc(val)}">Chép</button></b></div>` : "";
+  const extraRows = chAll().filter((x) => x.field && extraVal(c, x.id)).map((x) => copyRow(x.i + " " + x.t, extraVal(c, x.id))).join("");
+  const fieldRows = (c.fields || []).map((f) => copyRow(f.k, f.v)).join("");
+  const pc = ch(c.channel);
   return head("", `<button class="linkbtn b" data-act="edit" data-id="${esc(c.id)}">Sửa</button>`) + `
   <div style="text-align:center">${avatar(c, true).replace('class="avatar big"', 'class="avatar big" style="margin:0 auto;--g:' + okHex(g?.color) + '"')}
     <h2 style="margin:10px 0 2px;font-size:22px">${esc(c.name)}</h2><div style="font-size:14px">${gtag(c)}</div><div style="margin-top:8px">${badge(d)}</div></div>
@@ -626,9 +695,9 @@ function detailSheet(c) {
     <div class="kv"><span>Lần gần nhất</span><b>${fmt(c.last)} · ${esc(sinceText(since))}</b></div>
     <div class="kv"><span>Hạn tiếp theo</span><b>${fmt(dueDate(c))}</b></div>
     <div class="kv" style="display:block"><div class="bar" style="--g:var(--${s === "overdue" ? "red" : s === "soon" ? "orange" : "green"})"><i style="width:${prog}%"></i></div><div class="meta" style="margin-top:4px">Đã qua ${Math.max(0, since)}/${c.freq} ngày của chu kỳ</div></div>
-    <div class="kv"><span>Kênh ưu tiên</span><b style="color:${CH[c.channel]?.c}">${esc(CH[c.channel]?.t || "")}</b></div>
+    <div class="kv"><span>Kênh ưu tiên</span><b style="color:${okHex(pc.c)}">${esc(pc.i + " " + pc.t)}</b></div>
   </div>
-  ${c.phone || c.zalo || c.facebook ? `<div class="section-title">Thông tin liên hệ</div><div class="card list">${copyRow("Điện thoại", c.phone)}${copyRow("Zalo", c.zalo)}${copyRow("Facebook", c.facebook)}</div>` : ""}
+  ${c.phone || c.zalo || c.facebook || extraRows || fieldRows ? `<div class="section-title">Thông tin liên hệ</div><div class="card list">${copyRow("Điện thoại", c.phone)}${copyRow("Zalo", c.zalo)}${copyRow("Facebook", c.facebook)}${extraRows}${fieldRows}</div>` : ""}
   ${c.context ? `<div class="section-title">Ngữ cảnh</div><div class="card" style="padding:12px 14px;white-space:pre-wrap">${esc(c.context)}</div>` : ""}
   ${c.value ? `<div class="section-title">Giá trị có thể trao đổi</div><div class="card" style="padding:12px 14px;white-space:pre-wrap">${esc(c.value)}</div>` : ""}
   <div class="section-title">Nhắc trên lịch</div>
@@ -637,7 +706,7 @@ function detailSheet(c) {
     <button class="btn block" data-act="ics-contact" data-id="${esc(c.id)}">📥 Tải .ics (iPhone)</button>
   </div>
   <div class="section-title">Tương tác gần đây</div>
-  <div class="card list">${hist.length ? hist.map((h) => { const x = CH[h.channel] || CH.sms; return `<div class="row"><div class="hist-ic" style="background:${x.c}">${x.i}</div><div class="grow"><div>${esc(x.t)} · ${esc(fmtDay(h.date))}</div>${h.note ? `<div class="meta" style="white-space:normal">${esc(h.note)}</div>` : ""}</div></div>`; }).join("") + `<div class="row tap" data-act="hcontact" data-id="${esc(c.id)}"><div class="grow" style="color:var(--accent)">Xem toàn bộ lịch sử (${(c.history || []).length})</div></div>` : `<div class="row meta">Chưa có lần kết nối nào được ghi nhận.</div>`}</div>
+  <div class="card list">${hist.length ? hist.map((h) => { const x = ch(h.channel); return `<div class="row"><div class="hist-ic" style="background:${okHex(x.c)}">${esc(x.i)}</div><div class="grow"><div>${esc(x.t)} · ${esc(fmtDay(h.date))}</div>${h.note ? `<div class="meta" style="white-space:normal">${esc(h.note)}</div>` : ""}</div></div>`; }).join("") + `<div class="row tap" data-act="hcontact" data-id="${esc(c.id)}"><div class="grow" style="color:var(--accent)">Xem toàn bộ lịch sử (${(c.history || []).length})</div></div>` : `<div class="row meta">Chưa có lần kết nối nào được ghi nhận.</div>`}</div>
   <button class="btn danger block" style="margin-top:16px" data-act="del" data-id="${esc(c.id)}">Xoá liên hệ</button>`;
 }
 
@@ -658,13 +727,18 @@ function formSheet(c, presetGroup) {
   <div class="section-title">Tương tác</div>
   <div class="card list">
     <label class="field"><span>Ngày gặp/tương tác gần nhất</span><input id="fLast" type="date" value="${c.last}" max="${today()}"></label>
-    <div class="field"><span>Kênh ưu tiên</span><div class="chips" id="fCh">${CH_KEYS.map((k) => `<button class="chip${k === c.channel ? " on" : ""}" data-act="pickch" data-ch="${k}">${CH[k].t}</button>`).join("")}</div></div>
+    <div class="field"><span>Kênh ưu tiên</span><div class="chips" id="fCh">${[...chList(), ...(chList().some((x) => x.id === c.channel) ? [] : [ch(c.channel)])].map((x) => `<button class="chip${x.id === c.channel ? " on" : ""}" data-act="pickch" data-ch="${esc(x.id)}">${esc(x.i + " " + x.t)}</button>`).join("")}</div></div>
   </div>
   <div class="section-title">Thông tin liên hệ</div>
   <div class="card list">
     <label class="field"><span>Số điện thoại</span><input id="fPhone" type="tel" value="${esc(c.phone)}" placeholder="0912 345 678" autocomplete="tel"></label>
     <label class="field"><span>Zalo (để trống sẽ dùng số điện thoại)</span><input id="fZalo" value="${esc(c.zalo)}" placeholder="Số Zalo hoặc link zalo.me" autocapitalize="off"></label>
     <label class="field"><span>Facebook</span><input id="fFb" value="${esc(c.facebook)}" placeholder="Link hoặc username" autocapitalize="off"></label>
+    ${chList().filter((x) => x.field).map((x) => `<label class="field"><span>${esc(x.i + " " + x.field)}</span><input data-extra="${esc(x.id)}" value="${esc(extraVal(c, x.id))}" placeholder="${esc(x.ph || (x.kind === "link" ? "Username, ID, số hoặc link" : ""))}" autocapitalize="off" autocorrect="off"></label>`).join("")}
+  </div>
+  <div class="section-title">Trường tuỳ chỉnh</div>
+  <div class="card list" id="fFields">${(c.fields || []).map(fieldRowHtml).join("")}
+    <div class="row tap" data-act="faddfield"><div class="grow" style="color:var(--accent);font-weight:600">+ Thêm trường (Sinh nhật, Công ty, Email…)</div></div>
   </div>
   <div class="section-title">Ghi chú</div>
   <div class="card list">
@@ -674,12 +748,18 @@ function formSheet(c, presetGroup) {
   ${isNew ? "" : `<button class="btn danger block" style="margin-top:16px" data-act="del" data-id="${esc(c.id)}">Xoá liên hệ</button>`}`;
 }
 
-function logSheet(c, ch, afterLaunch) {
-  S.log = { id: c.id, channel: CH[ch] ? ch : c.channel };
+function fieldRowHtml(f) {
+  f = f || { k: "", v: "" };
+  return `<div class="row cf-row" style="gap:8px"><input class="cf-k" value="${esc(f.k)}" placeholder="Tên trường" style="width:38%;border:0;background:var(--fill);border-radius:8px;padding:7px 8px;font-size:15px"><input class="cf-v" value="${esc(f.v)}" placeholder="Nội dung" style="flex:1;min-width:0;border:0;background:var(--fill);border-radius:8px;padding:7px 8px;font-size:15px"><button class="del" data-act="fdelfield" aria-label="Xoá trường">✕</button></div>`;
+}
+function logSheet(c, chId, afterLaunch) {
+  const list = chList();
+  S.log = { id: c.id, channel: chId || c.channel };
+  if (!list.some((x) => x.id === S.log.channel)) list.unshift(ch(S.log.channel));
   return head("Ghi nhận kết nối", `<button class="linkbtn b" data-act="savelog">Lưu</button>`) + `
-  <div class="card"><div class="row">${avatar(c)}<div class="grow"><div class="name">${esc(c.name)}</div><div class="meta" style="white-space:normal">${afterLaunch ? `Bạn vừa mở ${esc(CH[S.log.channel].t)}. Ghi nhận lần kết nối này?` : `Ghi nhận lần kết nối với ${esc(firstName(c.name))}`}</div></div></div></div>
+  <div class="card"><div class="row">${avatar(c)}<div class="grow"><div class="name">${esc(c.name)}</div><div class="meta" style="white-space:normal">${afterLaunch ? `Bạn vừa mở ${esc(ch(S.log.channel).t)}. Ghi nhận lần kết nối này?` : `Ghi nhận lần kết nối với ${esc(firstName(c.name))}`}</div></div></div></div>
   <div class="section-title">Hình thức</div>
-  <div class="chgrid" id="lCh">${CH_KEYS.map((k) => `<button class="chbtn${k === S.log.channel ? " pref" : ""}" style="--cc:${CH[k].c}" data-act="logch" data-ch="${k}"><i>${CH[k].i}</i>${CH[k].t}</button>`).join("")}</div>
+  <div class="chgrid" id="lCh">${list.map((x) => `<button class="chbtn${x.id === S.log.channel ? " pref" : ""}" style="--cc:${okHex(x.c)}" data-act="logch" data-ch="${esc(x.id)}"><i>${esc(x.i)}</i>${esc(x.t)}</button>`).join("")}</div>
   <div class="section-title">Chi tiết</div>
   <div class="card list">
     <label class="field"><span>Ngày</span><input id="lDate" type="date" value="${today()}" max="${today()}"></label>
@@ -699,11 +779,77 @@ function groupSheet(g) {
     <label class="field"><span>Tần suất mặc định (ngày)</span><input id="gFreq" type="number" min="1" max="365" value="${g.freq}"></label>
   </div>
   <div class="section-title">Icon mẫu người</div>
-  <div class="card" style="padding:12px 14px"><div class="chips" id="gIc">${PERSONA_ICONS.map((ic) => `<button class="chip${ic === S.gform.icon ? " on" : ""}" data-act="gicon" data-ic="${esc(ic)}" aria-label="Icon ${esc(ic)}">${esc(ic)}</button>`).join("")}</div></div>
+  ${iconPicker("g", S.gform.icon)}
   <div class="section-title">Màu</div>
   <div class="card" style="padding:12px 14px"><div class="swatches" id="gSw">${PALETTE.map((h) => `<button class="sw${h === S.gform.color ? " on" : ""}" style="background:${h}" data-act="gcolor" data-c="${h}" aria-label="Màu ${h}"></button>`).join("")}</div></div>
   ${isNew ? "" : `<label class="banner" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="gApply"> Áp dụng tần suất này cho mọi người trong mẫu này</label>
   <button class="btn danger block" style="margin-top:12px" data-act="gdel">Xoá mẫu (liên hệ chuyển về “Chưa phân nhóm”)</button>`}`;
+}
+
+/** Bộ chọn icon: icon gợi ý + icon đã dùng + ô tự nhập (scope "g" = nhóm, "c" = kênh) */
+function iconPicker(scope, cur) {
+  const used = [...groups().map((g) => g.icon), ...chAll().map((x) => x.i)];
+  const list = [...new Set([cur, ...used, ...ICON_PRESETS].filter(Boolean).map((i) => okIcon(i)))];
+  return `<div class="card" style="padding:12px 14px">
+    <label style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><span style="font-size:14px;color:var(--muted);flex:none">Tự nhập</span>
+      <input id="${scope}IconIn" value="${esc(cur)}" placeholder="Gõ emoji hoặc 1–2 ký tự" autocomplete="off" autocorrect="off" style="flex:1;min-width:0;border:0;background:var(--fill);border-radius:10px;padding:9px 10px;font-size:20px">
+      <span id="${scope}IconPrev" class="hist-ic" style="background:var(--fill);color:var(--text);font-size:18px">${esc(cur)}</span></label>
+    <div class="chips" id="${scope}Ic">${list.map((ic) => `<button class="chip${ic === cur ? " on" : ""}" data-act="pickicon" data-scope="${scope}" data-ic="${esc(ic)}" style="min-width:42px;font-size:18px">${esc(ic)}</button>`).join("")}</div>
+    <p class="hint" style="margin:10px 0 0">Trên iPhone: bấm 🌐 hoặc 😀 ở bàn phím để chọn emoji bất kỳ. Cũng gõ được chữ như “VIP”, “A1”.</p></div>`;
+}
+function setIcon(scope, ic) {
+  const v = okIcon(ic, "");
+  if (scope === "g" && S.gform) S.gform.icon = v || "◉";
+  if (scope === "c" && S.cform) S.cform.i = v || "★";
+  const prev = $("#" + scope + "IconPrev"); if (prev) prev.textContent = v;
+  document.querySelectorAll("#" + scope + "Ic .chip").forEach((b) => b.classList.toggle("on", b.dataset.ic === v));
+}
+
+/** Thêm / sửa kênh kết nối */
+function channelSheet(x) {
+  const isNew = !x;
+  x = x || { id: "c-" + uid().slice(0, 8), t: "", a: "", i: "★", c: "#5856d6", kind: "offline", msg: "", tpl: "", field: "", custom: true };
+  S.cform = { id: x.id, i: x.i, c: okHex(x.c), isNew, builtin: !!x.builtin, kind: x.kind };
+  const kindSel = x.builtin ? "" : `<label class="field"><span>Loại kênh</span><select id="cKind">${Object.entries(CH_KIND_T).map(([k, t]) => `<option value="${k}"${k === x.kind ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+  return head(isNew ? "Kênh mới" : "Sửa kênh", `<button class="linkbtn b" data-act="savech">Lưu</button>`) + `
+  <div class="card list">
+    <label class="field"><span>Tên kênh</span><input id="cName" value="${esc(x.t)}" placeholder="VD: Golf, Telegram, Đi chùa, Họp lớp…"></label>
+    ${kindSel}
+  </div>
+  ${x.builtin ? `<p class="hint">Kênh có sẵn: đổi được tên, icon, màu, hoặc ẩn đi nếu không dùng.</p>` : `
+  <div id="cInvite" ${x.kind === "invite" ? "" : "hidden"}>
+    <div class="section-title">Tin nhắn rủ soạn sẵn</div>
+    <div class="card"><label class="field"><span>{ten} sẽ được thay bằng tên người đó</span><textarea id="cMsg" placeholder="Chào {ten}, cuối tuần đi golf không?">${esc(x.msg)}</textarea></label></div>
+  </div>
+  <div id="cLink" ${x.kind === "link" ? "" : "hidden"}>
+    <div class="section-title">Trường riêng & link</div>
+    <div class="card list">
+      <label class="field"><span>Tên trường nhập cho từng người</span><input id="cField" value="${esc(x.field)}" placeholder="VD: Telegram username"></label>
+      <label class="field"><span>Link mẫu ({v} = giá trị của trường)</span><input id="cTpl" value="${esc(x.tpl)}" placeholder="https://t.me/{v}" autocapitalize="off" autocorrect="off"></label>
+    </div>
+    <div class="chips" style="margin-top:8px">${[["Telegram", "https://t.me/{v}", "Telegram username", "✈️"], ["LinkedIn", "https://www.linkedin.com/in/{v}", "LinkedIn ID", "in"], ["Email", "mailto:{v}", "Email", "📧"], ["Viber", "viber://chat?number={v}", "Số Viber (+84…)", "V"], ["Instagram", "https://instagram.com/{v}", "Instagram", "📷"]].map(([n, t, f, i]) => `<button class="chip" data-act="ctpl" data-n="${esc(n)}" data-t="${esc(t)}" data-f="${esc(f)}" data-i="${esc(i)}">${esc(n)}</button>`).join("")}</div>
+    <p class="hint">Bấm mẫu để điền nhanh. Nếu người đó nhập nguyên link https://… thì app mở thẳng link đó.</p>
+  </div>`}
+  <div class="section-title">Icon</div>
+  ${iconPicker("c", x.i)}
+  <div class="section-title">Màu</div>
+  <div class="card" style="padding:12px 14px"><div class="swatches" id="cSw">${PALETTE.map((h) => `<button class="sw${h === S.cform.c ? " on" : ""}" style="background:${h}" data-act="ccolor" data-c="${h}" aria-label="Màu ${h}"></button>`).join("")}</div></div>
+  ${isNew ? "" : x.builtin
+    ? `<button class="btn block" style="margin-top:14px" data-act="chide">${x.hidden ? "Hiện lại kênh này" : "Ẩn kênh này"}</button>`
+    : `<button class="btn block" style="margin-top:14px" data-act="chide">${x.hidden ? "Hiện lại kênh này" : "Ẩn kênh này"}</button><button class="btn danger block" style="margin-top:8px" data-act="cdel">Xoá kênh (lịch sử cũ vẫn giữ)</button>`}`;
+}
+function saveChannel(patch) {
+  const f = S.cform;
+  if (f.builtin) {
+    const ov = { ...(S.settings.chOverride || {}) };
+    ov[f.id] = { ...(ov[f.id] || {}), ...patch };
+    return Store.saveSettings({ chOverride: ov });
+  }
+  const list = (Array.isArray(S.settings.customCh) ? S.settings.customCh : []).slice();
+  const i = list.findIndex((x) => x.id === f.id);
+  const next = { ...(i >= 0 ? list[i] : { id: f.id }), ...patch };
+  if (i >= 0) list[i] = next; else list.push(next);
+  return Store.saveSettings({ customCh: list });
 }
 
 function confirmSheet(msg, yesLabel, onYes) {
@@ -720,7 +866,7 @@ function gcalLink({ title, details, date, hour, recur }) {
   return "https://calendar.google.com/calendar/render?" + p.toString();
 }
 function contactEvent(c) {
-  const due = dueDate(c), date = due < today() ? today() : due, x = CH[c.channel] || CH.sms;
+  const due = dueDate(c), date = due < today() ? today() : due, x = ch(c.channel);
   const g = groupOf(c);
   const lines = [`Kênh ưu tiên: ${x.t}`, g ? `Mẫu người: ${okIcon(g.icon)} ${g.name}` : "", c.phone ? `Điện thoại: ${c.phone}` : "", zaloUrl(c) ? `Zalo: ${zaloUrl(c)}` : "", c.value ? `Giá trị trao đổi: ${c.value}` : "", c.context ? `Ngữ cảnh: ${c.context}` : "", `Mở app: ${APP_URL}`].filter(Boolean);
   return { title: `🤝 Kết nối với ${c.name} (${x.t})`, details: lines.join("\n"), date, hour: S.settings.reminderHour ?? 8 };
@@ -783,6 +929,9 @@ function saveForm() {
     ...old, id: S.form.id, name, groupId: $("#fGroup").value, freq: parseInt($("#fFreq").value, 10) || 30, last,
     channel: S.form.channel, phone: $("#fPhone").value.trim(), zalo: $("#fZalo").value.trim(), facebook: $("#fFb").value.trim(),
     context: $("#fCtx").value.trim(), value: $("#fVal").value.trim(), photo: S.form.photo, history: old.history || [],
+    // giữ giá trị của kênh đang ẩn, ghi đè giá trị các ô đang hiện
+    extra: { ...(old.extra || {}), ...Object.fromEntries([...document.querySelectorAll("[data-extra]")].map((i) => [i.dataset.extra, i.value.trim()])) },
+    fields: [...document.querySelectorAll("#fFields .cf-row")].map((r) => ({ k: r.querySelector(".cf-k").value, v: r.querySelector(".cf-v").value })),
   });
   const id = S.form.id;
   closeSheet();
@@ -838,8 +987,48 @@ document.addEventListener("click", async (ev) => {
     case "edit": openSheet("form", formSheet(S.contacts[id])); break;
     case "close": closeSheet(); break;
     case "log": ev.preventDefault(); ev.stopPropagation(); openLog(id, el.dataset.ch || S.contacts[id]?.channel, false); break;
-    case "ch": ev.stopPropagation(); S.pending = { id, ch: el.dataset.ch }; S.leftApp = false; setTimeout(() => { if (S.pending && !S.leftApp && document.visibilityState === "visible") toast("Liên lạc xong, quay lại bấm ✓ để ghi nhận."); }, 1500); break;
-    case "missing": toast(el.dataset.ch === "facebook" ? "Chưa có Facebook, bấm Sửa để thêm." : "Chưa có số điện thoại/Zalo, bấm Sửa để thêm."); break;
+    case "ch": {
+      ev.stopPropagation(); S.pending = { id, ch: el.dataset.ch }; S.leftApp = false;
+      const x = ch(el.dataset.ch), c = S.contacts[id];
+      if (x.kind === "wechat" && c) { const wid = extraVal(c, x.id); navigator.clipboard?.writeText(wid).then(() => toast(`Đã chép WeChat ID “${wid}”, dán vào ô tìm kiếm WeChat.`)).catch(() => {}); }
+      setTimeout(() => { if (S.pending && !S.leftApp && document.visibilityState === "visible") toast("Liên lạc xong, quay lại bấm ✓ để ghi nhận."); }, 1500);
+      break;
+    }
+    case "missing": {
+      const x = ch(el.dataset.ch);
+      toast(x.kind === "facebook" ? "Chưa có Facebook, bấm Sửa để thêm." : x.field ? `Chưa có “${x.field}”, bấm Sửa để thêm.` : "Chưa có số điện thoại/Zalo, bấm Sửa để thêm.");
+      break;
+    }
+    case "faddfield": el.insertAdjacentHTML("beforebegin", fieldRowHtml()); el.previousElementSibling.querySelector(".cf-k").focus(); break;
+    case "fdelfield": el.closest(".cf-row").remove(); break;
+    case "pickicon": ev.preventDefault(); setIcon(el.dataset.scope, el.dataset.ic); { const inp = $("#" + el.dataset.scope + "IconIn"); if (inp) inp.value = el.dataset.ic; } break;
+    case "cnew": openSheet("channel", channelSheet(null)); break;
+    case "cedit": { const x = chAll().find((y) => y.id === el.dataset.cid); if (x) openSheet("channel", channelSheet(x)); break; }
+    case "ccolor": S.cform.c = el.dataset.c; document.querySelectorAll("#cSw .sw").forEach((s) => s.classList.toggle("on", s === el)); break;
+    case "ctpl": {
+      ev.preventDefault();
+      if (!$("#cName").value.trim()) $("#cName").value = el.dataset.n;
+      $("#cTpl").value = el.dataset.t; $("#cField").value = el.dataset.f;
+      setIcon("c", el.dataset.i); $("#cIconIn").value = el.dataset.i;
+      break;
+    }
+    case "savech": {
+      const name = $("#cName").value.trim(); if (!name) return toast("Hãy nhập tên kênh.");
+      const f = S.cform, patch = { t: name, i: f.i, c: f.c };
+      if (!f.builtin) {
+        patch.kind = $("#cKind").value; patch.a = name;
+        patch.msg = $("#cMsg").value.trim().slice(0, 300);
+        patch.field = $("#cField").value.trim().slice(0, 60);
+        patch.tpl = $("#cTpl").value.trim().slice(0, 300);
+        if (patch.kind === "link") {
+          if (!patch.field) return toast("Hãy đặt tên trường (VD: Telegram username).");
+          if (patch.tpl && !safeUrl(patch.tpl)) return toast("Link mẫu phải bắt đầu bằng https://, mailto:, tg:, viber:… ");
+        }
+      }
+      await saveChannel(patch); closeSheet(); toast("Đã lưu kênh."); break;
+    }
+    case "chide": { const x = ch(S.cform.id); await saveChannel({ hidden: !x.hidden }); closeSheet(); toast(x.hidden ? "Đã hiện lại kênh." : "Đã ẩn kênh."); break; }
+    case "cdel": { const x = ch(S.cform.id); confirmSheet(`Xoá kênh “${x.t}”?`, "Xoá kênh", () => saveChannel({ deleted: true })); break; }
     case "save": saveForm(); break;
     case "savelog": saveLog(); break;
     case "preset": ev.preventDefault(); $("#fFreq").value = el.dataset.n; S.form.touched = true; document.querySelectorAll("#fPresets .chip").forEach((c) => c.classList.toggle("on", c === el)); break;
@@ -867,7 +1056,6 @@ document.addEventListener("click", async (ev) => {
     }
     case "gedit": { const g = groups().find((x) => x.id === el.dataset.gid); if (g) openSheet("group", groupSheet(g)); break; }
     case "gnew": openSheet("group", groupSheet(null)); break;
-    case "gicon": ev.preventDefault(); S.gform.icon = okIcon(el.dataset.ic); document.querySelectorAll("#gIc .chip").forEach((b) => b.classList.toggle("on", b === el)); break;
     case "gcolor": S.gform.color = el.dataset.c; document.querySelectorAll("#gSw .sw").forEach((s) => s.classList.toggle("on", s === el)); break;
     case "savegroup": {
       const name = $("#gName").value.trim(); if (!name) return toast("Hãy nhập tên mẫu người.");
@@ -884,6 +1072,8 @@ document.addEventListener("click", async (ev) => {
 document.addEventListener("input", (ev) => {
   if (ev.target.id === "q") { S.q = ev.target.value; updateContacts(); }
   if (ev.target.id === "hq") { S.hq = ev.target.value; updateHistory(); }
+  if (ev.target.id === "gIconIn") setIcon("g", ev.target.value);
+  if (ev.target.id === "cIconIn") setIcon("c", ev.target.value);
   if (ev.target.id === "fFreq" && S.form) { S.form.touched = true; document.querySelectorAll("#fPresets .chip").forEach((c) => c.classList.toggle("on", c.dataset.n === ev.target.value)); }
   if (ev.target.id === "lDate" && S.log) {
     const c = S.contacts[S.log.id], d = ev.target.value;
@@ -896,6 +1086,7 @@ document.addEventListener("change", async (ev) => {
   else if (k === "sort") { S.sort = t.value; updateContacts(); }
   else if (k === "hch") { S.hch = t.value; updateHistory(); }
   else if (k === "hour") Store.saveSettings({ reminderHour: parseInt(t.value, 10) });
+  else if (t.id === "cKind") { $("#cInvite").hidden = t.value !== "invite"; $("#cLink").hidden = t.value !== "link"; }
   else if (t.id === "fGroup" && S.form && !S.form.touched) {
     const g = groups().find((x) => x.id === t.value);
     if (g) { $("#fFreq").value = g.freq; document.querySelectorAll("#fPresets .chip").forEach((c) => c.classList.toggle("on", +c.dataset.n === g.freq)); }
@@ -911,6 +1102,13 @@ document.addEventListener("change", async (ev) => {
       let n = 0;
       for (const c of list) if (c && c.name && isDate(c.last)) { await Store.saveContact({ ...c, id: c.id || uid() }); n++; }
       if (data.groups && typeof data.groups === "object") for (const g of Object.values(data.groups)) if (g && g.id && g.name) await Store.saveGroup(g);
+      // Kênh tự thêm & tuỳ chỉnh kênh có sẵn: gộp với cài đặt hiện tại
+      const st = data.settings || {};
+      if (Array.isArray(st.customCh) || (st.chOverride && typeof st.chOverride === "object")) {
+        const cur = Array.isArray(S.settings.customCh) ? S.settings.customCh : [];
+        const merged = [...cur, ...(st.customCh || []).filter((x) => x && x.id && !cur.some((y) => y.id === x.id))];
+        await Store.saveSettings({ customCh: merged, chOverride: { ...(st.chOverride || {}), ...(S.settings.chOverride || {}) } });
+      }
       toast(`Đã nhập ${n} liên hệ.`);
     } catch (e) { toast("File sao lưu không hợp lệ."); }
     t.value = "";
