@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vòng Tròn Kết Nối</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vòng Tròn Kết Nối">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="vong-tron-ket-noi-icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="vong-tron-ket-noi-icon-180.png">
+<link rel="apple-touch-icon" sizes="167x167" href="vong-tron-ket-noi-icon-167.png">
+<link rel="apple-touch-icon" sizes="152x152" href="vong-tron-ket-noi-icon-152.png">
+<link rel="apple-touch-icon" sizes="120x120" href="vong-tron-ket-noi-icon-120.png">
+<link rel="icon" type="image/png" sizes="32x32" href="vong-tron-ket-noi-icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="vong-tron-ket-noi-icon-192.png">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--muted:#636366;--line:#e3e3e8;--fill:#ececf1;--accent:#007aff;--red:#ff3b30;--orange:#ff9500;--green:#34c759;--shadow:0 1px 2px rgba(0,0,0,.05)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--muted:#98989f;--line:#38383a;--fill:#2c2c2e;--accent:#0a84ff;--red:#ff453a;--orange:#ff9f0a;--green:#30d158;--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.app{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 8px}
+.top-left{display:flex;align-items:center;gap:10px;min-width:0}
+.homebtn{width:40px;height:40px;border-radius:20px;background:var(--card);color:var(--accent);text-decoration:none;font-size:19px;font-weight:600;display:grid;place-items:center;flex:none;box-shadow:var(--shadow);border:.5px solid var(--line)}
+.homebtn:active{background:var(--fill)}
+.top h1{font-size:25px;line-height:1.12;margin:0;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .sub{color:var(--muted);font-size:13px;margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.iconbtn{width:42px;height:42px;border-radius:21px;border:0;background:var(--accent);color:#fff;font-size:25px;line-height:42px;display:grid;place-items:center;flex:none;box-shadow:0 2px 8px rgba(0,122,255,.28)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);background:var(--fill);padding:2px 8px;border-radius:99px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--green)}
+
+.banner{background:var(--card);border-radius:14px;padding:12px 14px;margin:8px 0;font-size:14px;color:var(--muted);box-shadow:var(--shadow)}
+.banner b{color:var(--text)}
+.section-title{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:20px 4px 8px;font-weight:700}
+.card{background:var(--card);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.list>.row+.row{border-top:.5px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:60px}
+.row.tap{cursor:pointer}
+.row.tap:active{background:var(--fill)}
+.grow{flex:1;min-width:0}
+.name{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.avatar{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:16px;overflow:hidden;position:relative;color:var(--g,#8e8e93);background:color-mix(in srgb,var(--g,#8e8e93) 16%,transparent)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.big{width:86px;height:86px;font-size:30px}
+.persona-badge{position:absolute;right:-2px;bottom:-2px;width:19px;height:19px;border-radius:50%;background:var(--card);color:var(--g,var(--accent));border:1.5px solid var(--g,var(--accent));font-size:11px;font-weight:700;display:grid;place-items:center;line-height:1}
+.avatar.big .persona-badge{width:26px;height:26px;font-size:14px;right:0;bottom:0}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:99px;white-space:nowrap}
+.st-overdue{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+.st-soon{color:var(--orange);background:color-mix(in srgb,var(--orange) 15%,transparent)}
+.st-ok{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
+.c-overdue{color:var(--red)}.c-soon{color:var(--orange)}.c-ok{color:var(--green)}
+.gtag{display:inline-flex;align-items:center;gap:4px;color:var(--g,#8e8e93);font-weight:600}
+.chround{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;text-decoration:none;flex:none;border:0}
+.check{width:38px;height:38px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:18px;font-weight:700;flex:none}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+.stat{background:var(--card);border-radius:14px;padding:13px 14px;box-shadow:var(--shadow)}
+.stat .n{font-size:28px;font-weight:700;line-height:1.1;margin-top:4px}
+.stat .l{font-size:13px;color:var(--muted);font-weight:500}
+.bar{height:7px;border-radius:4px;background:var(--fill);overflow:hidden;margin-top:7px}
+.bar>i{display:block;height:100%;border-radius:4px;background:var(--g,var(--accent))}
+.empty{text-align:center;padding:36px 20px;color:var(--muted)}
+.empty .big{font-size:40px}
+.empty h3{color:var(--text);margin:8px 0 4px}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:600;background:var(--fill);color:var(--text)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.green{background:var(--green);color:#fff}
+.btn.danger{background:transparent;color:var(--red)}
+.btn.block{display:block;width:100%;text-align:center}
+.btn:disabled{opacity:.45}
+a.btn{text-decoration:none;display:inline-block}
+.hint{font-size:13px;color:var(--muted);margin:6px 4px 0}
+.remind-cta{display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--accent) 11%,var(--card));border-radius:14px;padding:13px 14px;margin-top:12px}
+
+.week-box{background:var(--card);border-radius:14px;padding:14px;margin-top:10px;box-shadow:var(--shadow)}
+.week-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.week-top b{font-size:15px}
+.week-num{font-size:22px;font-weight:700;color:var(--accent)}
+.w-item{margin-top:9px}
+.w-item-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:.5px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 8px);z-index:20}
+.tabs>div{display:flex;width:100%;max-width:680px}
+.tab{flex:1;border:0;background:none;color:var(--muted);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;min-height:44px;justify-content:center}
+.tab span{font-size:21px;line-height:1}
+.tab.on{color:var(--accent)}
+.tab .cnt{position:absolute;margin-left:24px;margin-top:-10px;background:var(--red);color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;line-height:17px;border-radius:9px;padding:0 4px}
+
+.sheet-wrap{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet-wrap[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:0 16px calc(env(safe-area-inset-bottom) + 24px);animation:up .2s ease-out}
+@media (min-width:700px){.sheet-wrap{align-items:center}.sheet{border-radius:18px;max-height:88vh}}
+@keyframes up{from{transform:translateY(36px);opacity:.45}to{transform:none;opacity:1}}
+.sheet-head{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px;z-index:2}
+.sheet-head h2{font-size:17px;margin:0;font-weight:700}
+.linkbtn{border:0;background:none;color:var(--accent);font-size:16px;padding:4px 2px}
+.linkbtn.b{font-weight:600}
+.field{display:block;padding:11px 14px}
+.field+.field{border-top:.5px solid var(--line)}
+.field>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;border:0;background:transparent;outline:none;font-size:16px;padding:2px 0}
+.field textarea{resize:vertical;min-height:66px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{border:0;border-radius:10px;padding:8px 11px;background:var(--fill);font-size:14px;font-weight:600;color:var(--text)}
+.chip.on{background:var(--accent);color:#fff}
+.chgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.chbtn{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 3px;border-radius:12px;font-size:11px;font-weight:700;text-decoration:none;border:1.5px solid transparent;background:color-mix(in srgb,var(--cc) 11%,var(--card));color:var(--cc)}
+.chbtn.pref{border-color:color-mix(in srgb,var(--cc) 65%,transparent);background:color-mix(in srgb,var(--cc) 18%,var(--card))}
+.chbtn.off{opacity:.42}
+.chbtn i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--cc);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:12px 14px}
+.kv+.kv{border-top:.5px solid var(--line)}
+.kv b{font-weight:500;color:var(--muted);text-align:right}
+.copy{border:0;background:var(--fill);border-radius:8px;font-size:12px;padding:4px 8px;margin-left:8px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:32px;height:32px;border-radius:50%;border:3px solid transparent;outline:0}
+.sw.on{border-color:var(--text)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 88px);transform:translateX(-50%);background:rgba(28,28,30,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:90vw;text-align:center}
+.toast[hidden]{display:none}
+.search{width:100%;border:0;border-radius:12px;background:var(--card);box-shadow:var(--shadow);padding:11px 14px;font-size:16px;outline:none}
+.filters{display:flex;gap:8px;margin-top:8px}
+.filters select{flex:1;border:0;border-radius:10px;background:var(--card);box-shadow:var(--shadow);padding:9px 10px;font-size:14px}
+.hscroll{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.gchip{flex:none;border:0;border-radius:99px;padding:8px 13px;background:var(--card);font-size:14px;font-weight:600;color:var(--text);box-shadow:var(--shadow);display:inline-flex;align-items:center;gap:5px}
+.gchip.on{background:var(--g,var(--accent));color:#fff}
+.gchip small{opacity:.78;margin-left:2px}
+.hist-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.del{border:0;background:none;color:var(--muted);font-size:18px;padding:6px 8px}
+.steps{margin:8px 0 0;padding-left:20px;font-size:14px;color:var(--muted)}
+.steps li{margin:4px 0}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="top">
+    <div class="top-left">
+      <a class="homebtn" href="index.html" aria-label="Về trang chủ index.html" title="Về trang chủ (index.html)">⌂</a>
+      <div style="min-width:0">
+        <h1>Vòng Tròn Kết Nối</h1>
+        <div class="sub"><span id="todayLabel"></span><span class="pill"><span class="dot" id="syncDot"></span><span id="syncText">Đang tải…</span></span></div>
+      </div>
+    </div>
+    <button class="iconbtn" data-act="new" aria-label="Thêm liên hệ">+</button>
+  </header>
+
+  <div id="banner"></div>
+  <main id="view"></main>
+</div>
+
+<nav class="tabs" aria-label="Điều hướng"><div>
+  <button class="tab" data-act="tab" data-tab="home"><span>☀︎</span>Tổng quan<b class="cnt" id="dueCnt" hidden></b></button>
+  <button class="tab" data-act="tab" data-tab="contacts"><span>☰</span>Danh bạ</button>
+  <button class="tab" data-act="tab" data-tab="history"><span>↺</span>Lịch sử</button>
+  <button class="tab" data-act="tab" data-tab="settings"><span>⚙︎</span>Cài đặt</button>
+</div></nav>
+
+<div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+"use strict";
+/* ---------- Cấu hình ---------- */
+const APP_URL = "vong-tron-ket-noi.html";
+const HOME_URL = "index.html";
+const TZ = "Asia/Ho_Chi_Minh";
+const LS_KEY = "vongtronketnoi-v1";
+const CH = {
+  inperson: { t: "Gặp mặt",  a: "Hẹn gặp", i: "☕", c: "#ff9500" },
+  call:     { t: "Gọi điện", a: "Gọi",     i: "✆", c: "#34c759" },
+  sms:      { t: "Nhắn tin", a: "Nhắn tin", i: "✉", c: "#007aff" },
+  facebook: { t: "Facebook", a: "Facebook", i: "f", c: "#1877f2" },
+  zalo:     { t: "Zalo",     a: "Zalo",     i: "Z", c: "#0068ff" },
+};
+const CH_KEYS = Object.keys(CH);
+const DEFAULT_GROUPS = [
+  { id: "core",      name: "Cốt lõi",     icon: "♥", color: "#ff3b30", freq: 7  },
+  { id: "strategic", name: "Chiến lược",  icon: "◆", color: "#af52de", freq: 30 },
+  { id: "extended",  name: "Mở rộng",     icon: "◉", color: "#34c759", freq: 90 },
+  { id: "client",    name: "Khách hàng",  icon: "★", color: "#007aff", freq: 30 },
+  { id: "colleague", name: "Đồng nghiệp", icon: "◈", color: "#ff9500", freq: 14 },
+];
+const PERSONA_ICONS = ["♥", "◆", "◉", "★", "◈", "☀", "⚡", "❖", "✦", "⚑"];
+const PALETTE = ["#ff3b30","#ff9500","#ffcc00","#34c759","#00c7be","#30b0c7","#007aff","#5856d6","#af52de","#ff2d55","#a2845e","#8e8e93"];
+const SOON = 3;
+
+/* ---------- Trạng thái ---------- */
+const S = {
+  mode: "loading", ready: false, slow: false,
+  contacts: {}, groupDocs: {}, settings: { reminderHour: 8, reminderSetup: false },
+  tab: "home", q: "", gf: "all", sf: "all", sort: "due",
+  hq: "", hch: "all", hcontact: null,
+  sheet: null, pending: null, leftApp: false,
+  db: null, base: null, dl: null,
+};
+
+/* ---------- Tiện ích ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = (n) => String(n).padStart(2, "0");
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const today = () => ymd(new Date());
+const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const diff = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
+const fmt = (s) => { const [y, m, d] = s.split("-"); return d + "/" + m + "/" + y; };
+const WD = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+const fmtDay = (s) => WD[parse(s).getDay()] + ", " + fmt(s).slice(0, 5);
+const okHex = (h) => /^#[0-9a-f]{6}$/i.test(h || "") ? h : "#8e8e93";
+const okIcon = (ic) => PERSONA_ICONS.includes(ic) ? ic : "◉";
+const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
+
+const dueDate = (c) => addDays(c.last, Math.max(1, c.freq | 0));
+const daysUntil = (c) => diff(today(), dueDate(c));
+const statusOf = (d) => (d < 0 ? "overdue" : d <= SOON ? "soon" : "ok");
+const dueText = (d) => (d < 0 ? `Quá ${-d} ngày` : d === 0 ? "Đến hạn hôm nay" : d === 1 ? "Ngày mai" : `Còn ${d} ngày`);
+const sinceText = (n) => (n <= 0 ? "Hôm nay" : n === 1 ? "Hôm qua" : `${n} ngày trước`);
+const initials = (name) => { const p = String(name).trim().split(/\s+/).filter(Boolean); if (!p.length) return "?"; return (p.length > 1 ? p[0][0] + p[p.length - 1][0] : p[0][0]).toUpperCase(); };
+const firstName = (name) => String(name).trim().split(/\s+/).pop() || name;
+
+function groups() {
+  const m = {};
+  DEFAULT_GROUPS.forEach((g, i) => (m[g.id] = { ...g, order: i }));
+  for (const [id, g] of Object.entries(S.groupDocs)) m[id] = { ...(m[id] || {}), ...g, icon: okIcon(g.icon || m[id]?.icon), id };
+  return Object.values(m).filter((g) => !g.deleted).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+}
+const groupOf = (c) => groups().find((g) => g.id === c.groupId);
+const contactList = () => Object.values(S.contacts).filter((c) => c && c.name && isDate(c.last));
+
+/* ---------- Kênh liên lạc ---------- */
+const dial = (p) => { const s = String(p || "").replace(/[^\d+]/g, ""); return s.length >= 3 ? s : null; };
+function vnLocal(p) {
+  const t = String(p || "").trim(), d = t.replace(/\D/g, "");
+  if (t.startsWith("+84") || (d.startsWith("84") && d.length === 11)) return "0" + d.slice(2);
+  return d;
+}
+function zaloUrl(c) {
+  const s = String(c.zalo || "").trim();
+  if (/^https:\/\//i.test(s)) return s;
+  if (/zalo\.me/i.test(s)) return "https://" + s.replace(/^\/+/, "");
+  const n = vnLocal(s || c.phone);
+  if (n.length >= 9) return "https://zalo.me/" + n;
+  return s ? "https://zalo.me/" + encodeURIComponent(s) : null;
+}
+function fbUrl(c) {
+  const s = String(c.facebook || "").trim();
+  if (!s) return null;
+  if (/^https:\/\//i.test(s)) return s;
+  if (/^http:\/\//i.test(s)) return "https://" + s.slice(7);
+  if (/(facebook\.com|fb\.com|m\.me)/i.test(s)) return "https://" + s.replace(/^\/+/, "");
+  return "https://www.facebook.com/" + encodeURIComponent(s.replace(/^@/, ""));
+}
+function chHref(c, ch) {
+  const n = dial(c.phone);
+  switch (ch) {
+    case "call": return n ? "tel:" + n : null;
+    case "sms": return n ? "sms:" + n : null;
+    case "inperson": return n ? "sms:" + n + "&body=" + encodeURIComponent(`Chào ${firstName(c.name)}, dạo này bạn thế nào? Tuần này mình hẹn nhau cà phê nhé?`) : null;
+    case "zalo": return zaloUrl(c);
+    case "facebook": return fbUrl(c);
+  }
+  return null;
+}
+
+/* ---------- Lưu trữ ---------- */
+function clean(c) {
+  return {
+    id: c.id, name: String(c.name || "").trim(), groupId: c.groupId || "", freq: Math.max(1, Math.min(365, c.freq | 0)),
+    last: c.last, channel: CH[c.channel] ? c.channel : "sms", phone: c.phone || "", zalo: c.zalo || "", facebook: c.facebook || "",
+    context: c.context || "", value: c.value || "", photo: c.photo || "",
+    history: (c.history || []).slice(0, 300), createdAt: c.createdAt || Date.now(),
+  };
+}
+function saveLocal() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ contacts: S.contacts, groups: S.groupDocs, settings: S.settings })); } catch (e) {}
+}
+async function write(fn, okMsg) {
+  try { await fn(); if (okMsg) toast(okMsg); }
+  catch (e) {
+    console.error(e);
+    toast(e && e.code === "quota_exceeded" ? "Bộ nhớ đã đầy, hãy xoá bớt dữ liệu cũ." : "Chưa lưu được, thử lại sau ít giây.");
+  }
+}
+const Store = {
+  async saveContact(c) {
+    const d = clean(c);
+    S.contacts[d.id] = d; render();
+    if (S.mode === "db") return write(() => S.base.collection("contacts").doc(d.id).set(d));
+    saveLocal();
+  },
+  async deleteContact(id) {
+    delete S.contacts[id]; render();
+    if (S.mode === "db") return write(() => S.base.collection("contacts").doc(id).delete());
+    saveLocal();
+  },
+  async saveGroup(g) {
+    const d = { id: g.id, name: String(g.name || "").trim(), icon: okIcon(g.icon), color: okHex(g.color), freq: Math.max(1, Math.min(365, g.freq | 0)), order: g.order ?? 50, deleted: !!g.deleted };
+    S.groupDocs[d.id] = d; render();
+    if (S.mode === "db") return write(() => S.base.collection("groups").doc(d.id).set(d));
+    saveLocal();
+  },
+  async saveSettings(patch) {
+    S.settings = { ...S.settings, ...patch }; render();
+    if (S.mode === "db") return write(() => S.base.set({ ...S.settings }));
+    saveLocal();
+  },
+};
+
+/* ---------- Khởi động ---------- */
+async function init() {
+  render();
+  const timer = setTimeout(() => { if (!S.ready) { S.slow = true; render(); } }, 10000);
+  if (!window.claude || typeof window.claude.use !== "function") { clearTimeout(timer); return startLocal(); }
+  let db = null, user = null;
+  try {
+    [db, user, S.dl] = await Promise.all([window.claude.use("db"), window.claude.use("user"), window.claude.use("downloads")]);
+  } catch (e) { console.error(e); }
+  let id = null;
+  try { id = user ? await user.id() : null; } catch (e) {}
+  if (!db || !id) { clearTimeout(timer); return startLocal(); }
+
+  S.mode = "db"; S.db = db;
+  S.base = db.doc("data/users/" + id + "/app");
+  let gotC = false, gotG = false;
+  const done = () => { if (gotC && gotG && !S.ready) { S.ready = true; S.slow = false; clearTimeout(timer); render(); } };
+  const fail = (e) => { console.error(e); S.slow = true; render(); };
+
+  S.base.collection("contacts").onSnapshot((snap) => {
+    const m = {};
+    snap.docs.forEach((d) => (m[d.id] = { ...d.data(), id: d.id }));
+    S.contacts = m;
+    if (!snap.metadata.fromCache) gotC = true;
+    done(); render();
+  }, fail);
+  S.base.collection("groups").onSnapshot((snap) => {
+    const m = {};
+    snap.docs.forEach((d) => (m[d.id] = { ...d.data(), id: d.id }));
+    S.groupDocs = m;
+    if (!snap.metadata.fromCache) gotG = true;
+    done(); render();
+  }, fail);
+  S.base.onSnapshot((snap) => {
+    if (snap.exists) { S.settings = { reminderHour: 8, reminderSetup: false, ...snap.data() }; render(); }
+  }, () => {});
+}
+function startLocal() {
+  S.mode = "local";
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (raw) { S.contacts = raw.contacts || {}; S.groupDocs = raw.groups || {}; S.settings = { ...S.settings, ...(raw.settings || {}) }; }
+  } catch (e) {}
+  S.ready = true; S.slow = false; render();
+}
+
+/* ---------- Thành phần giao diện ---------- */
+function avatar(c, big) {
+  const g = groupOf(c);
+  const ic = okIcon(g?.icon);
+  const inner = c.photo && /^data:image\/(jpeg|png|webp);base64,/.test(c.photo) ? `<img src="${esc(c.photo)}" alt="">` : esc(initials(c.name));
+  return `<div class="avatar${big ? " big" : ""}" style="--g:${okHex(g?.color)}">${inner}<span class="persona-badge" aria-hidden="true">${esc(ic)}</span></div>`;
+}
+function badge(d) { const s = statusOf(d); return `<span class="badge st-${s}">${esc(dueText(d))}</span>`; }
+function gtag(c) {
+  const g = groupOf(c);
+  return g ? `<span class="gtag" style="--g:${okHex(g.color)}"><span>${esc(okIcon(g.icon))}</span>${esc(g.name)}</span>` : `<span>• Chưa phân nhóm</span>`;
+}
+function chRound(c) {
+  const ch = CH[c.channel] ? c.channel : "sms", href = chHref(c, ch), x = CH[ch];
+  if (!href) return `<button class="chround" style="background:${x.c}" data-act="log" data-id="${esc(c.id)}" data-ch="${ch}" aria-label="${esc(x.a)}">${x.i}</button>`;
+  return `<a class="chround" style="background:${x.c}" href="${esc(href)}" target="_blank" rel="noopener" data-act="ch" data-id="${esc(c.id)}" data-ch="${ch}" aria-label="${esc(x.a + " " + c.name)}">${x.i}</a>`;
+}
+
+/* ---------- Render ---------- */
+function render() {
+  $("#todayLabel").textContent = fmtDay(today());
+  const dot = $("#syncDot"), st = $("#syncText");
+  if (S.mode === "db") { dot.className = "dot" + (S.ready ? " on" : ""); st.textContent = S.ready ? "Đã đồng bộ" : "Đang đồng bộ…"; }
+  else if (S.mode === "local") { dot.className = "dot"; st.textContent = "Lưu trên iPhone"; }
+  else { st.textContent = "Đang tải…"; }
+
+  let b = "";
+  if (S.slow && !S.ready) b = `<div class="banner">⏳ Chưa kết nối được dữ liệu, app vẫn đang thử lại. Kiểm tra mạng hoặc đăng nhập claude.ai.</div>`;
+  else if (S.mode === "local") b = `<div class="banner"><b>Chế độ lưu máy:</b> dữ liệu lưu trực tiếp trên trình duyệt iPhone này. Bấm <b>⌂</b> để về <code>${esc(HOME_URL)}</code>.</div>`;
+  $("#banner").innerHTML = b;
+
+  const dueN = contactList().filter((c) => daysUntil(c) <= 0).length;
+  const cnt = $("#dueCnt"); cnt.hidden = !dueN; cnt.textContent = dueN;
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === S.tab));
+
+  const v = $("#view");
+  if (S.tab === "home") v.innerHTML = homeView();
+  else if (S.tab === "contacts") { if (!v.querySelector("#clist")) v.innerHTML = contactsShell(); updateContacts(); }
+  else if (S.tab === "history") { if (!v.querySelector("#hlist")) v.innerHTML = historyShell(); updateHistory(); }
+  else v.innerHTML = settingsView();
+
+  if (S.sheet && S.sheet.type === "detail") {
+    if (S.contacts[S.sheet.id]) $("#sheet").innerHTML = detailSheet(S.contacts[S.sheet.id]);
+    else closeSheet();
+  }
+}
+
+/* Tổng quan */
+function homeView() {
+  if (!S.ready) return `<div class="empty"><div class="big">⏳</div>Đang tải dữ liệu…</div>`;
+  const list = contactList().map((c) => ({ c, d: daysUntil(c) })).sort((a, b) => a.d - b.d);
+  const over = list.filter((x) => x.d < 0), tod = list.filter((x) => x.d === 0), soon = list.filter((x) => x.d > 0 && x.d <= SOON), ok = list.length - over.length - tod.length - soon.length;
+  let h = `<div class="stats">
+    <div class="stat"><div class="l c-overdue">● Quá hạn</div><div class="n">${over.length}</div></div>
+    <div class="stat"><div class="l c-soon">● Hôm nay</div><div class="n">${tod.length}</div></div>
+    <div class="stat"><div class="l c-soon">● Sắp tới (3 ngày)</div><div class="n">${soon.length}</div></div>
+    <div class="stat"><div class="l c-ok">● Đúng nhịp</div><div class="n">${ok}</div></div></div>`;
+  if (!S.settings.reminderSetup) {
+    h += `<div class="remind-cta"><div class="grow"><b>Bật nhắc nhở trên iPhone</b><div class="meta" style="white-space:normal">Làm 1 lần qua Google Calendar hoặc Lịch iPhone.</div></div><button class="btn primary" data-act="reminders">Thiết lập</button></div>`;
+  }
+  if (!list.length) {
+    return h + `<div class="empty"><div class="big">🤝</div><h3>Chưa có mối quan hệ nào</h3><p>Thêm người đầu tiên, chọn mẫu người kết nối và nhịp liên lạc.</p>
+      <button class="btn primary" data-act="new">Thêm liên hệ</button><p><button class="btn" data-act="sample">Thử với dữ liệu mẫu</button></p></div>`;
+  }
+  const sec = (title, arr) => arr.length ? `<div class="section-title">${title} (${arr.length})</div><div class="card list">${arr.map(dueRow).join("")}</div>` : "";
+  if (!over.length && !tod.length && !soon.length) h += `<div class="empty"><div class="big">✅</div><h3>Mọi mối quan hệ đều đúng nhịp</h3>Không ai quá hạn hay sắp tới hạn trong 3 ngày tới.</div>`;
+  h += sec("Quá hạn · cần kết nối ngay", over) + sec("Đến hạn hôm nay", tod) + sec("Sắp tới hạn · 3 ngày tới", soon);
+  const rows = groups().map((g) => {
+    const m = list.filter((x) => x.c.groupId === g.id); if (!m.length) return "";
+    const healthy = m.filter((x) => x.d >= 0).length;
+    return `<div class="row" style="display:block;--g:${okHex(g.color)}"><div style="display:flex;justify-content:space-between"><span class="gtag"><span>${esc(okIcon(g.icon))}</span>${esc(g.name)}</span><span class="meta">${healthy}/${m.length} chưa quá hạn</span></div><div class="bar"><i style="width:${Math.round((healthy / m.length) * 100)}%"></i></div></div>`;
+  }).join("");
+  if (rows) h += `<div class="section-title">Sức khoẻ theo mẫu người kết nối</div><div class="card list">${rows}</div>`;
+  return h;
+}
+function dueRow({ c, d }) {
+  const s = statusOf(d);
+  return `<div class="row tap" data-act="open" data-id="${esc(c.id)}">${avatar(c)}
+    <div class="grow"><div class="name">${esc(c.name)}</div><div class="meta"><span class="c-${s}" style="font-weight:600">${esc(dueText(d))}</span> · ${gtag(c)} · ${esc(CH[c.channel]?.t || "")}</div></div>
+    ${chRound(c)}<button class="check" data-act="log" data-id="${esc(c.id)}" aria-label="Xác nhận đã kết nối với ${esc(c.name)}">✓</button></div>`;
+}
+
+/* Danh bạ */
+function contactsShell() {
+  return `<input class="search" id="q" type="search" placeholder="Tìm tên, ngữ cảnh, số điện thoại…" value="${esc(S.q)}" autocomplete="off">
+  <div class="hscroll" id="gchips"></div>
+  <div class="filters">
+    <select data-change="sf" aria-label="Lọc trạng thái"><option value="all">Mọi trạng thái</option><option value="overdue">Quá hạn</option><option value="soon">Sắp tới hạn</option><option value="ok">Đúng nhịp</option></select>
+    <select data-change="sort" aria-label="Sắp xếp"><option value="due">Theo hạn kết nối</option><option value="name">Theo tên</option><option value="group">Theo mẫu người</option></select>
+  </div>
+  <div id="clist"></div>`;
+}
+const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+function updateContacts() {
+  const v = $("#view");
+  v.querySelector('[data-change="sf"]').value = S.sf;
+  v.querySelector('[data-change="sort"]').value = S.sort;
+  const all = contactList(), gs = groups();
+  const chip = (id, name, icon, color, n) => `<button class="gchip${S.gf === id ? " on" : ""}" style="--g:${color}" data-act="gf" data-gid="${esc(id)}"><span>${esc(icon)}</span>${esc(name)}<small>${n}</small></button>`;
+  $("#gchips").innerHTML = chip("all", "Tất cả", "✦", "var(--accent)", all.length) + gs.map((g) => chip(g.id, g.name, okIcon(g.icon), okHex(g.color), all.filter((c) => c.groupId === g.id).length)).join("");
+  if (!S.ready) { $("#clist").innerHTML = `<div class="empty">Đang tải…</div>`; return; }
+  const q = norm(S.q.trim());
+  let list = all.map((c) => ({ c, d: daysUntil(c) }))
+    .filter((x) => S.gf === "all" || x.c.groupId === S.gf)
+    .filter((x) => S.sf === "all" || statusOf(x.d) === S.sf)
+    .filter((x) => !q || norm(x.c.name + " " + x.c.context + " " + x.c.value).includes(q) || String(x.c.phone).includes(S.q.trim()));
+  const order = Object.fromEntries(gs.map((g, i) => [g.id, i]));
+  if (S.sort === "due") list.sort((a, b) => a.d - b.d);
+  else if (S.sort === "name") list.sort((a, b) => firstName(a.c.name).localeCompare(firstName(b.c.name), "vi") || a.c.name.localeCompare(b.c.name, "vi"));
+  else list.sort((a, b) => (order[a.c.groupId] ?? 99) - (order[b.c.groupId] ?? 99) || a.d - b.d);
+  if (!list.length) {
+    $("#clist").innerHTML = all.length ? `<div class="empty">Không tìm thấy ai phù hợp.</div>` : `<div class="empty"><div class="big">📇</div><h3>Danh bạ trống</h3><button class="btn primary" data-act="new">Thêm liên hệ</button></div>`;
+    return;
+  }
+  $("#clist").innerHTML = `<div class="card list" style="margin-top:10px">${list.map(({ c, d }) => `
+    <div class="row tap" data-act="open" data-id="${esc(c.id)}">${avatar(c)}
+      <div class="grow"><div class="name">${esc(c.name)}</div><div class="meta">${gtag(c)} · ${esc(sinceText(-diff(today(), c.last)))}</div></div>${badge(d)}</div>`).join("")}</div>
+    <p class="hint">${list.length} người · Bấm vào để xem chi tiết và kết nối nhanh.</p>`;
+}
+
+/* Lịch sử & Thống kê tuần */
+function historyShell() {
+  return `<input class="search" id="hq" type="search" placeholder="Tìm theo tên hoặc ghi chú" value="${esc(S.hq)}" autocomplete="off">
+  <div class="filters"><select data-change="hch" aria-label="Lọc kênh"><option value="all">Tất cả kênh</option>${CH_KEYS.map((k) => `<option value="${k}">${CH[k].t}</option>`).join("")}</select></div>
+  <div id="hlist"></div>`;
+}
+function startOfWeek(dStr) {
+  const d = parse(dStr);
+  const day = d.getDay();
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diffToMon);
+  return ymd(d);
+}
+function updateHistory() {
+  $("#view").querySelector('[data-change="hch"]').value = S.hch;
+  if (!S.ready) { $("#hlist").innerHTML = `<div class="empty">Đang tải…</div>`; return; }
+  const q = norm(S.hq.trim());
+  let items = [];
+  for (const c of contactList()) for (const h of c.history || []) items.push({ c, h });
+
+  const mon = startOfWeek(today());
+  const weekItems = items.filter((x) => x.h.date >= mon && x.h.date <= today());
+  const weekPeople = new Set(weekItems.map((x) => x.c.id)).size;
+
+  const groupCounts = {};
+  for (const x of weekItems) {
+    const gid = x.c.groupId || "_none";
+    groupCounts[gid] = (groupCounts[gid] || 0) + 1;
+  }
+  const gs = groups();
+  const groupStatsRows = [];
+  for (const g of gs) {
+    if (groupCounts[g.id]) {
+      groupStatsRows.push({ name: g.name, icon: okIcon(g.icon), color: okHex(g.color), count: groupCounts[g.id] });
+    }
+  }
+  if (groupCounts["_none"]) {
+    groupStatsRows.push({ name: "Chưa phân nhóm", icon: "•", color: "#8e8e93", count: groupCounts["_none"] });
+  }
+  groupStatsRows.sort((a, b) => b.count - a.count);
+
+  let weekHtml = `<div class="week-box">
+    <div class="week-top">
+      <div><b>Tuần này (từ ${fmt(mon).slice(0,5)})</b><div class="meta">Đã kết nối với ${weekPeople} người</div></div>
+      <div class="week-num">${weekItems.length} cuộc</div>
+    </div>`;
+  if (groupStatsRows.length) {
+    const maxC = Math.max(...groupStatsRows.map((r) => r.count), 1);
+    weekHtml += groupStatsRows.map((r) => `
+      <div class="w-item" style="--g:${r.color}">
+        <div class="w-item-head"><span class="gtag"><span>${esc(r.icon)}</span>${esc(r.name)}</span><b>${r.count} cuộc</b></div>
+        <div class="bar"><i style="width:${Math.round((r.count / maxC) * 100)}%"></i></div>
+      </div>`).join("");
+  } else {
+    weekHtml += `<div class="meta">Chưa có cuộc tương tác nào trong tuần này.</div>`;
+  }
+  weekHtml += `</div>`;
+
+  items = items.filter((x) => (!S.hcontact || x.c.id === S.hcontact) && (S.hch === "all" || x.h.channel === S.hch) && (!q || norm(x.c.name + " " + x.h.note).includes(q)));
+  items.sort((a, b) => (a.h.date < b.h.date ? 1 : a.h.date > b.h.date ? -1 : (b.h.ts || 0) - (a.h.ts || 0)));
+
+  let h = S.hcontact && S.contacts[S.hcontact]
+    ? `<p class="hint">Đang xem lịch sử của <b>${esc(S.contacts[S.hcontact].name)}</b> · <button class="linkbtn" data-act="hclear">Xem tất cả</button></p>`
+    : weekHtml;
+
+  if (!items.length) { $("#hlist").innerHTML = h + `<div class="empty"><div class="big">🕘</div><h3>Chưa có tương tác</h3>Bấm “Xác nhận đã kết nối” để bắt đầu ghi lịch sử.</div>`; return; }
+  let month = "";
+  let body = "";
+  for (const { c, h: it } of items) {
+    const m = it.date.slice(0, 7);
+    if (m !== month) { if (month) body += `</div>`; month = m; body += `<div class="section-title">Tháng ${+m.slice(5)}, ${m.slice(0, 4)}</div><div class="card list">`; }
+    const x = CH[it.channel] || CH.sms;
+    body += `<div class="row"><div class="hist-ic" style="background:${x.c}">${x.i}</div>
+      <div class="grow" data-act="open" data-id="${esc(c.id)}" style="cursor:pointer"><div class="name">${esc(c.name)}</div><div class="meta">${esc(x.t)} · ${esc(fmtDay(it.date))}</div>${it.note ? `<div class="meta" style="white-space:normal;color:var(--text)">${esc(it.note)}</div>` : ""}</div>
+      <button class="del" data-act="hdel" data-id="${esc(c.id)}" data-hid="${esc(it.id)}" aria-label="Xoá lần tương tác">✕</button></div>`;
+  }
+  $("#hlist").innerHTML = h + body + "</div>";
+}
+
+/* Cài đặt */
+function reminderBlock() {
+  const hr = S.settings.reminderHour ?? 8;
+  return `<div class="card"><label class="field"><span>Giờ nhắc mỗi ngày</span><select data-change="hour">${Array.from({ length: 17 }, (_, i) => i + 5).map((h) => `<option value="${h}"${h === hr ? " selected" : ""}>${pad(h)}:00</option>`).join("")}</select></label></div>
+  <p class="hint">Dùng <b>Lịch</b> làm chuông báo mỗi sáng để mở nhanh <code>${esc(APP_URL)}</code>.</p>
+  <div style="display:grid;gap:8px;margin-top:10px">
+    <a class="btn primary block" href="${esc(gcalLink({ title: "🤝 Vòng Tròn Kết Nối: xem ai cần liên lạc hôm nay", details: "Mở app: " + APP_URL + "\nƯu tiên người Quá hạn → Hôm nay → Sắp tới.", date: today(), hour: hr, recur: "FREQ=DAILY" }))}" target="_blank" rel="noopener" data-act="setup-done">Thêm nhắc hằng ngày vào Google Calendar</a>
+    <button class="btn block" data-act="ics-daily">📅 Tải file .ics cho Lịch iPhone / Outlook</button>
+  </div>
+  <ol class="steps"><li><b>Lịch iPhone:</b> bấm nút <b>Tải file .ics</b> ở trên → chọn <b>Tải về</b> → bấm vào file vừa tải ở góc thanh địa chỉ Safari → chọn <b>Thêm tất cả</b>.</li>
+  <li><b>Google Calendar:</b> bấm nút xanh → Lưu để nhận thông báo trên iPhone.</li>
+  <li>Mỗi người còn có nút <b>“Tải .ics (Lịch iPhone)”</b> riêng trong màn chi tiết.</li></ol>`;
+}
+function settingsView() {
+  const gs = groups();
+  return `<div class="section-title">Điều hướng</div>
+  <div class="card list"><a class="row tap" style="text-decoration:none;color:var(--accent);font-weight:600" href="${esc(HOME_URL)}"><div class="grow">⌂ Quay về trang chủ (${esc(HOME_URL)})</div><span>›</span></a></div>
+  <div class="section-title">Nhắc nhở & Tải file .ics</div>${reminderBlock()}
+  <div class="section-title">Mẫu người kết nối (Nhóm & Icon)</div>
+  <div class="card list">${gs.map((g) => `<div class="row tap" data-act="gedit" data-gid="${esc(g.id)}" style="--g:${okHex(g.color)}"><div class="avatar" style="width:34px;height:34px;font-size:15px">${esc(okIcon(g.icon))}</div><div class="grow"><div class="name">${esc(g.name)}</div><div class="meta">Mặc định mỗi ${g.freq} ngày · ${contactList().filter((c) => c.groupId === g.id).length} người</div></div><span class="meta">›</span></div>`).join("")}
+  <div class="row tap" data-act="gnew"><div class="grow" style="color:var(--accent);font-weight:600">+ Thêm mẫu người kết nối</div></div></div>
+  <div class="section-title">Cài lên màn hình chính iPhone</div>
+  <div class="card" style="padding:12px 14px;font-size:14px;line-height:1.5">Mở file <code>${esc(APP_URL)}</code> bằng <b>Safari</b> trên iPhone → bấm nút <b>Chia sẻ</b> ⬆︎ → chọn <b>“Thêm vào MH chính”</b>.</div>
+  <div class="section-title">Dữ liệu & Sao lưu</div>
+  <div class="card list">
+    <div class="kv"><span>Lưu trữ</span><b>${S.mode === "db" ? "Đồng bộ theo tài khoản Claude" : "Chỉ trên trình duyệt iPhone này"}</b></div>
+    <div class="row tap" data-act="export"><div class="grow" style="color:var(--accent)">Xuất bản sao lưu (.json)</div></div>
+    <label class="row tap" style="color:var(--accent)">Nhập từ bản sao lưu (.json)<input type="file" accept=".json,application/json" id="importFile" hidden></label>
+    <div class="row tap" data-act="sample"><div class="grow" style="color:var(--accent)">Thêm dữ liệu mẫu</div></div>
+  </div>`;
+}
+
+/* ---------- Sheets ---------- */
+function openSheet(type, html, extra) {
+  S.sheet = { type, ...(extra || {}) };
+  $("#sheet").innerHTML = html;
+  $("#sheetWrap").hidden = false;
+  document.body.style.overflow = "hidden";
+}
+function closeSheet() { S.sheet = null; $("#sheetWrap").hidden = true; $("#sheet").innerHTML = ""; document.body.style.overflow = ""; }
+const head = (title, right) => `<div class="sheet-head"><button class="linkbtn" data-act="close">Đóng</button><h2>${title}</h2>${right || '<span style="width:44px"></span>'}</div>`;
+
+function detailSheet(c) {
+  const d = daysUntil(c), s = statusOf(d), g = groupOf(c), since = -diff(today(), c.last);
+  const prog = Math.min(100, Math.round((since / Math.max(1, c.freq)) * 100));
+  const chs = [c.channel, ...CH_KEYS.filter((k) => k !== c.channel)];
+  const chBtns = chs.map((k) => {
+    const x = CH[k], href = chHref(c, k), pref = k === c.channel ? " pref" : "";
+    if (href) return `<a class="chbtn${pref}" style="--cc:${x.c}" href="${esc(href)}" target="_blank" rel="noopener" data-act="ch" data-id="${esc(c.id)}" data-ch="${k}"><i>${x.i}</i>${x.a}</a>`;
+    if (k === "inperson") return `<button class="chbtn${pref}" style="--cc:${x.c}" data-act="log" data-id="${esc(c.id)}" data-ch="inperson"><i>${x.i}</i>Ghi gặp</button>`;
+    return `<button class="chbtn off${pref}" style="--cc:${x.c}" data-act="missing" data-ch="${k}"><i>${x.i}</i>${x.a}</button>`;
+  }).join("");
+  const hist = (c.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5);
+  const copyRow = (label, val) => val ? `<div class="kv"><span>${label}</span><b>${esc(val)}<button class="copy" data-act="copy" data-val="${esc(val)}">Chép</button></b></div>` : "";
+  return head("", `<button class="linkbtn b" data-act="edit" data-id="${esc(c.id)}">Sửa</button>`) + `
+  <div style="text-align:center">${avatar(c, true).replace('class="avatar big"', 'class="avatar big" style="margin:0 auto;--g:' + okHex(g?.color) + '"')}
+    <h2 style="margin:10px 0 2px;font-size:22px">${esc(c.name)}</h2><div style="font-size:14px">${gtag(c)}</div><div style="margin-top:8px">${badge(d)}</div></div>
+  <div class="section-title">Kết nối nhanh</div>
+  <div class="chgrid">${chBtns}</div>
+  <button class="btn green block" style="margin-top:10px;padding:13px" data-act="log" data-id="${esc(c.id)}">✓ Xác nhận đã kết nối hôm nay</button>
+  <div class="section-title">Nhịp kết nối</div>
+  <div class="card list">
+    <div class="kv"><span>Tần suất mục tiêu</span><b>Mỗi ${c.freq} ngày</b></div>
+    <div class="kv"><span>Lần gần nhất</span><b>${fmt(c.last)} · ${esc(sinceText(since))}</b></div>
+    <div class="kv"><span>Hạn tiếp theo</span><b>${fmt(dueDate(c))}</b></div>
+    <div class="kv" style="display:block"><div class="bar" style="--g:var(--${s === "overdue" ? "red" : s === "soon" ? "orange" : "green"})"><i style="width:${prog}%"></i></div><div class="meta" style="margin-top:4px">Đã qua ${Math.max(0, since)}/${c.freq} ngày của chu kỳ</div></div>
+    <div class="kv"><span>Kênh ưu tiên</span><b style="color:${CH[c.channel]?.c}">${esc(CH[c.channel]?.t || "")}</b></div>
+  </div>
+  ${c.phone || c.zalo || c.facebook ? `<div class="section-title">Thông tin liên hệ</div><div class="card list">${copyRow("Điện thoại", c.phone)}${copyRow("Zalo", c.zalo)}${copyRow("Facebook", c.facebook)}</div>` : ""}
+  ${c.context ? `<div class="section-title">Ngữ cảnh</div><div class="card" style="padding:12px 14px;white-space:pre-wrap">${esc(c.context)}</div>` : ""}
+  ${c.value ? `<div class="section-title">Giá trị có thể trao đổi</div><div class="card" style="padding:12px 14px;white-space:pre-wrap">${esc(c.value)}</div>` : ""}
+  <div class="section-title">Nhắc trên lịch</div>
+  <div style="display:grid;gap:8px;grid-template-columns:1fr 1fr">
+    <a class="btn block" href="${esc(contactGcal(c))}" target="_blank" rel="noopener">📅 Google Calendar</a>
+    <button class="btn block" data-act="ics-contact" data-id="${esc(c.id)}">📥 Tải .ics (iPhone)</button>
+  </div>
+  <div class="section-title">Tương tác gần đây</div>
+  <div class="card list">${hist.length ? hist.map((h) => { const x = CH[h.channel] || CH.sms; return `<div class="row"><div class="hist-ic" style="background:${x.c}">${x.i}</div><div class="grow"><div>${esc(x.t)} · ${esc(fmtDay(h.date))}</div>${h.note ? `<div class="meta" style="white-space:normal">${esc(h.note)}</div>` : ""}</div></div>`; }).join("") + `<div class="row tap" data-act="hcontact" data-id="${esc(c.id)}"><div class="grow" style="color:var(--accent)">Xem toàn bộ lịch sử (${(c.history || []).length})</div></div>` : `<div class="row meta">Chưa có lần kết nối nào được ghi nhận.</div>`}</div>
+  <button class="btn danger block" style="margin-top:16px" data-act="del" data-id="${esc(c.id)}">Xoá liên hệ</button>`;
+}
+
+function formSheet(c, presetGroup) {
+  const isNew = !c;
+  c = c || { id: uid(), name: "", groupId: presetGroup || "", freq: groups().find((g) => g.id === presetGroup)?.freq || 30, last: today(), channel: "sms", phone: "", zalo: "", facebook: "", context: "", value: "", photo: "", history: [] };
+  S.form = { id: c.id, isNew, photo: c.photo || "", touched: !isNew, channel: c.channel };
+  const gs = groups();
+  return head(isNew ? "Thêm liên hệ" : "Sửa liên hệ", `<button class="linkbtn b" data-act="save">Lưu</button>`) + `
+  <div style="text-align:center;margin:4px 0 12px"><label style="cursor:pointer;display:inline-block"><div id="fAvatar">${avatar(c, true).replace('class="avatar big"', 'class="avatar big" style="margin:0 auto"')}</div><span class="linkbtn" style="font-size:14px">Chọn ảnh</span><input type="file" accept="image/*" id="fPhoto" hidden></label></div>
+  <div class="card list">
+    <label class="field"><span>Họ và tên *</span><input id="fName" value="${esc(c.name)}" placeholder="Nguyễn Văn An" autocomplete="name"></label>
+    <label class="field"><span>Mẫu người kết nối (Nhóm)</span><select id="fGroup"><option value="">Chưa phân nhóm</option>${gs.map((g) => `<option value="${esc(g.id)}"${g.id === c.groupId ? " selected" : ""}>${esc(okIcon(g.icon))} ${esc(g.name)}</option>`).join("")}</select></label>
+  </div>
+  <div class="section-title">Tần suất kết nối mục tiêu</div>
+  <div class="card" style="padding:12px 14px"><div class="chips" id="fPresets">${[7, 14, 30, 60, 90].map((n) => `<button class="chip${n === c.freq ? " on" : ""}" data-act="preset" data-n="${n}">${n} ngày</button>`).join("")}</div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:10px">Mỗi <input id="fFreq" type="number" min="1" max="365" value="${c.freq}" style="width:80px;border:0;background:var(--fill);border-radius:8px;padding:6px 8px;font-size:16px"> ngày</label></div>
+  <div class="section-title">Tương tác</div>
+  <div class="card list">
+    <label class="field"><span>Ngày gặp/tương tác gần nhất</span><input id="fLast" type="date" value="${c.last}" max="${today()}"></label>
+    <div class="field"><span>Kênh ưu tiên</span><div class="chips" id="fCh">${CH_KEYS.map((k) => `<button class="chip${k === c.channel ? " on" : ""}" data-act="pickch" data-ch="${k}">${CH[k].t}</button>`).join("")}</div></div>
+  </div>
+  <div class="section-title">Thông tin liên hệ</div>
+  <div class="card list">
+    <label class="field"><span>Số điện thoại</span><input id="fPhone" type="tel" value="${esc(c.phone)}" placeholder="0912 345 678" autocomplete="tel"></label>
+    <label class="field"><span>Zalo (để trống sẽ dùng số điện thoại)</span><input id="fZalo" value="${esc(c.zalo)}" placeholder="Số Zalo hoặc link zalo.me" autocapitalize="off"></label>
+    <label class="field"><span>Facebook</span><input id="fFb" value="${esc(c.facebook)}" placeholder="Link hoặc username" autocapitalize="off"></label>
+  </div>
+  <div class="section-title">Ghi chú</div>
+  <div class="card list">
+    <label class="field"><span>Ngữ cảnh</span><textarea id="fCtx" placeholder="Quen ở đâu, đang quan tâm gì, gia đình, mốc quan trọng…">${esc(c.context)}</textarea></label>
+    <label class="field"><span>Giá trị có thể trao đổi</span><textarea id="fVal" placeholder="Mình giúp được gì? Họ hỗ trợ được gì? Nên giới thiệu ai cho nhau?">${esc(c.value)}</textarea></label>
+  </div>
+  ${isNew ? "" : `<button class="btn danger block" style="margin-top:16px" data-act="del" data-id="${esc(c.id)}">Xoá liên hệ</button>`}`;
+}
+
+function logSheet(c, ch, afterLaunch) {
+  S.log = { id: c.id, channel: CH[ch] ? ch : c.channel };
+  return head("Ghi nhận kết nối", `<button class="linkbtn b" data-act="savelog">Lưu</button>`) + `
+  <div class="card"><div class="row">${avatar(c)}<div class="grow"><div class="name">${esc(c.name)}</div><div class="meta" style="white-space:normal">${afterLaunch ? `Bạn vừa mở ${esc(CH[S.log.channel].t)}. Ghi nhận lần kết nối này?` : `Ghi nhận lần kết nối với ${esc(firstName(c.name))}`}</div></div></div></div>
+  <div class="section-title">Hình thức</div>
+  <div class="chgrid" id="lCh">${CH_KEYS.map((k) => `<button class="chbtn${k === S.log.channel ? " pref" : ""}" style="--cc:${CH[k].c}" data-act="logch" data-ch="${k}"><i>${CH[k].i}</i>${CH[k].t}</button>`).join("")}</div>
+  <div class="section-title">Chi tiết</div>
+  <div class="card list">
+    <label class="field"><span>Ngày</span><input id="lDate" type="date" value="${today()}" max="${today()}"></label>
+    <label class="field"><span>Ghi chú ngắn</span><textarea id="lNote" placeholder="Đã trao đổi gì? Hẹn việc gì tiếp theo?" style="min-height:70px"></textarea></label>
+  </div>
+  <p class="hint" id="lPreview">Hạn kết nối tiếp theo: <b>${fmt(addDays(today() > c.last ? today() : c.last, c.freq))}</b> (mỗi ${c.freq} ngày)</p>
+  <button class="btn green block" style="margin-top:12px;padding:13px" data-act="savelog">Lưu</button>`;
+}
+
+function groupSheet(g) {
+  const isNew = !g;
+  g = g || { id: "g-" + uid().slice(0, 8), name: "", icon: "◉", color: "#007aff", freq: 30, order: groups().length + 10 };
+  S.gform = { id: g.id, icon: okIcon(g.icon), color: okHex(g.color), order: g.order, isNew, isDefault: DEFAULT_GROUPS.some((d) => d.id === g.id) };
+  return head(isNew ? "Mẫu người mới" : "Sửa mẫu người", `<button class="linkbtn b" data-act="savegroup">Lưu</button>`) + `
+  <div class="card list">
+    <label class="field"><span>Tên mẫu người kết nối</span><input id="gName" value="${esc(g.name)}" placeholder="Ví dụ: Cố vấn, Đối tác…"></label>
+    <label class="field"><span>Tần suất mặc định (ngày)</span><input id="gFreq" type="number" min="1" max="365" value="${g.freq}"></label>
+  </div>
+  <div class="section-title">Icon mẫu người</div>
+  <div class="card" style="padding:12px 14px"><div class="chips" id="gIc">${PERSONA_ICONS.map((ic) => `<button class="chip${ic === S.gform.icon ? " on" : ""}" data-act="gicon" data-ic="${esc(ic)}" aria-label="Icon ${esc(ic)}">${esc(ic)}</button>`).join("")}</div></div>
+  <div class="section-title">Màu</div>
+  <div class="card" style="padding:12px 14px"><div class="swatches" id="gSw">${PALETTE.map((h) => `<button class="sw${h === S.gform.color ? " on" : ""}" style="background:${h}" data-act="gcolor" data-c="${h}" aria-label="Màu ${h}"></button>`).join("")}</div></div>
+  ${isNew ? "" : `<label class="banner" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="gApply"> Áp dụng tần suất này cho mọi người trong mẫu này</label>
+  <button class="btn danger block" style="margin-top:12px" data-act="gdel">Xoá mẫu (liên hệ chuyển về “Chưa phân nhóm”)</button>`}`;
+}
+
+function confirmSheet(msg, yesLabel, onYes) {
+  S.onYes = onYes;
+  openSheet("confirm", `<div style="padding:22px 4px 4px;text-align:center"><p style="font-size:17px;font-weight:600;margin:0 0 16px">${esc(msg)}</p>
+  <button class="btn block" style="background:var(--red);color:#fff;margin-bottom:8px" data-act="yes">${esc(yesLabel)}</button><button class="btn block" data-act="close">Huỷ</button></div>`);
+}
+
+/* ---------- Lịch: Google Calendar & .ics ---------- */
+function gcalLink({ title, details, date, hour, recur }) {
+  const d = date.replace(/-/g, "");
+  const p = new URLSearchParams({ action: "TEMPLATE", text: title, details, dates: `${d}T${pad(hour)}0000/${d}T${pad(hour)}1500`, ctz: TZ });
+  if (recur) p.set("recur", "RRULE:" + recur);
+  return "https://calendar.google.com/calendar/render?" + p.toString();
+}
+function contactEvent(c) {
+  const due = dueDate(c), date = due < today() ? today() : due, x = CH[c.channel] || CH.sms;
+  const g = groupOf(c);
+  const lines = [`Kênh ưu tiên: ${x.t}`, g ? `Mẫu người: ${okIcon(g.icon)} ${g.name}` : "", c.phone ? `Điện thoại: ${c.phone}` : "", zaloUrl(c) ? `Zalo: ${zaloUrl(c)}` : "", c.value ? `Giá trị trao đổi: ${c.value}` : "", c.context ? `Ngữ cảnh: ${c.context}` : "", `Mở app: ${APP_URL}`].filter(Boolean);
+  return { title: `🤝 Kết nối với ${c.name} (${x.t})`, details: lines.join("\n"), date, hour: S.settings.reminderHour ?? 8 };
+}
+const contactGcal = (c) => gcalLink(contactEvent(c));
+function icsText(ev, uidStr) {
+  const e = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  const fold = (line) => { const ch = Array.from(line), out = []; for (let i = 0; i < ch.length; i += 70) out.push((i ? " " : "") + ch.slice(i, i + 70).join("")); return out.join("\r\n"); };
+  const n = new Date(), stamp = `${n.getUTCFullYear()}${pad(n.getUTCMonth() + 1)}${pad(n.getUTCDate())}T${pad(n.getUTCHours())}${pad(n.getUTCMinutes())}00Z`;
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//VongTronKetNoi//VI", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    `UID:${uidStr}@vongtronketnoi`, `DTSTAMP:${stamp}`, `DTSTART:${ev.date.replace(/-/g, "")}T${pad(ev.hour)}0000`, "DURATION:PT15M",
+    ev.recur ? `RRULE:${ev.recur}` : "", `SUMMARY:${e(ev.title)}`, `DESCRIPTION:${e(ev.details)}`, `URL:${APP_URL}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${e(ev.title)}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].filter(Boolean);
+  return L.map(fold).join("\r\n") + "\r\n";
+}
+async function saveFile(filename, data, okMsg, mime = "text/plain;charset=utf-8") {
+  if (S.dl) {
+    try { await S.dl.save({ filename, data }); if (okMsg) toast(okMsg); return; }
+    catch (e) { if (e && e.code === "declined") return; }
+  }
+  try {
+    const blob = new Blob([data], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    if (okMsg) toast(okMsg);
+  } catch (e) {
+    toast("Không tải được file trên trình duyệt này.");
+  }
+}
+
+/* ---------- Hành động ---------- */
+function openLog(id, ch, afterLaunch) {
+  const c = S.contacts[id]; if (!c) return;
+  if (!S.ready) return toast("Đợi dữ liệu tải xong đã nhé.");
+  openSheet("log", logSheet(c, ch, afterLaunch));
+}
+function saveLog() {
+  const c = S.contacts[S.log.id]; if (!c) return closeSheet();
+  const date = $("#lDate").value || today(), note = $("#lNote").value.trim().slice(0, 500);
+  if (!isDate(date) || date > today()) return toast("Ngày không hợp lệ.");
+  const next = { ...c, history: [{ id: uid(), date, channel: S.log.channel, note, ts: Date.now() }, ...(c.history || [])] };
+  if (date >= c.last) next.last = date;
+  Store.saveContact(next);
+  closeSheet();
+  toast(`Đã ghi nhận. Hạn tiếp theo: ${fmt(dueDate(next))}`);
+}
+function saveForm() {
+  const name = $("#fName").value.trim();
+  if (!name) { $("#fName").focus(); return toast("Hãy nhập họ tên."); }
+  const last = $("#fLast").value;
+  if (!isDate(last) || last > today()) return toast("Ngày tương tác gần nhất không hợp lệ.");
+  const old = S.contacts[S.form.id] || {};
+  Store.saveContact({
+    ...old, id: S.form.id, name, groupId: $("#fGroup").value, freq: parseInt($("#fFreq").value, 10) || 30, last,
+    channel: S.form.channel, phone: $("#fPhone").value.trim(), zalo: $("#fZalo").value.trim(), facebook: $("#fFb").value.trim(),
+    context: $("#fCtx").value.trim(), value: $("#fVal").value.trim(), photo: S.form.photo, history: old.history || [],
+  });
+  const id = S.form.id;
+  closeSheet();
+  openSheet("detail", detailSheet(S.contacts[id]), { id });
+}
+function deleteHistory(cid, hid) {
+  const c = S.contacts[cid]; if (!c) return;
+  const removed = (c.history || []).find((h) => h.id === hid);
+  const rest = (c.history || []).filter((h) => h.id !== hid);
+  const next = { ...c, history: rest };
+  if (removed && removed.date === c.last && rest.length) next.last = rest.reduce((m, h) => (h.date > m ? h.date : m), rest[0].date);
+  Store.saveContact(next);
+}
+function addSamples() {
+  if (!S.ready) return toast("Đợi dữ liệu tải xong đã nhé.");
+  const s = [
+    ["Trần Minh Anh", "core", 7, 9, "call", "0912345678", "", "Bạn thân từ đại học. Đang chuẩn bị mở quán cà phê.", "Có thể giới thiệu nhà cung cấp hạt cà phê."],
+    ["Lê Quốc Huy", "strategic", 30, 28, "zalo", "0987654321", "", "Giám đốc dự án EPC. Hay đi công trường thứ 2–4.", "Có thể giới thiệu thầu phụ điện, mình chia sẻ dữ liệu thị trường."],
+    ["Phạm Thu Hà", "client", 30, 45, "inperson", "0903111222", "", "Chủ đầu tư nhà xưởng KCN. Quan tâm điện mặt trời áp mái.", "Gửi case study dự án áp mái gần nhất."],
+    ["Nguyễn Văn Bình", "extended", 90, 20, "facebook", "", "zuck", "Gặp ở hội thảo đầu tư. Rành cổ phiếu ngân hàng.", ""],
+    ["Đỗ Hoàng Long", "colleague", 14, 13, "sms", "0938000111", "", "Cùng nhóm phân tích.", "Trao đổi tài liệu kỹ thuật."],
+  ];
+  for (const [name, groupId, freq, ago, channel, phone, facebook, context, value] of s) {
+    const last = addDays(today(), -ago);
+    Store.saveContact({ id: uid(), name, groupId, freq, last, channel, phone, facebook, zalo: "", context, value, photo: "", history: [{ id: uid(), date: last, channel, note: "Ghi nhận mẫu", ts: Date.now() }] });
+  }
+  toast("Đã thêm 5 người mẫu.");
+}
+function resizePhoto(file) {
+  return new Promise((resolve) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = 160, cv = document.createElement("canvas"); cv.width = cv.height = s;
+      const r = Math.max(s / img.width, s / img.height), w = img.width * r, h = img.height * r;
+      cv.getContext("2d").drawImage(img, (s - w) / 2, (s - h) / 2, w, h);
+      URL.revokeObjectURL(url); resolve(cv.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(""); };
+    img.src = url;
+  });
+}
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2600); }
+
+document.addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-act]");
+  if (!el) { if (ev.target === $("#sheetWrap")) closeSheet(); return; }
+  const a = el.dataset.act, id = el.dataset.id;
+  switch (a) {
+    case "tab": S.tab = el.dataset.tab; if (S.tab !== "history") S.hcontact = null; $("#view").innerHTML = ""; render(); window.scrollTo(0, 0); break;
+    case "new": if (!S.ready) return toast("Đợi dữ liệu tải xong đã nhé."); openSheet("form", formSheet(null, S.tab === "contacts" && S.gf !== "all" ? S.gf : "")); break;
+    case "open": if (S.contacts[id]) openSheet("detail", detailSheet(S.contacts[id]), { id }); break;
+    case "edit": openSheet("form", formSheet(S.contacts[id])); break;
+    case "close": closeSheet(); break;
+    case "log": ev.preventDefault(); ev.stopPropagation(); openLog(id, el.dataset.ch || S.contacts[id]?.channel, false); break;
+    case "ch": ev.stopPropagation(); S.pending = { id, ch: el.dataset.ch }; S.leftApp = false; setTimeout(() => { if (S.pending && !S.leftApp && document.visibilityState === "visible") toast("Liên lạc xong, quay lại bấm ✓ để ghi nhận."); }, 1500); break;
+    case "missing": toast(el.dataset.ch === "facebook" ? "Chưa có Facebook, bấm Sửa để thêm." : "Chưa có số điện thoại/Zalo, bấm Sửa để thêm."); break;
+    case "save": saveForm(); break;
+    case "savelog": saveLog(); break;
+    case "preset": ev.preventDefault(); $("#fFreq").value = el.dataset.n; S.form.touched = true; document.querySelectorAll("#fPresets .chip").forEach((c) => c.classList.toggle("on", c === el)); break;
+    case "pickch": ev.preventDefault(); S.form.channel = el.dataset.ch; document.querySelectorAll("#fCh .chip").forEach((c) => c.classList.toggle("on", c === el)); break;
+    case "logch": S.log.channel = el.dataset.ch; document.querySelectorAll("#lCh .chbtn").forEach((c) => c.classList.toggle("pref", c === el)); break;
+    case "del": { const c = S.contacts[id]; if (c) confirmSheet(`Xoá ${c.name} và toàn bộ lịch sử?`, "Xoá liên hệ", () => Store.deleteContact(id)); break; }
+    case "yes": { const f = S.onYes; closeSheet(); if (f) f(); break; }
+    case "copy": try { await navigator.clipboard.writeText(el.dataset.val); toast("Đã chép."); } catch (e) { toast("Không chép được, hãy chọn và sao chép thủ công."); } break;
+    case "gf": S.gf = el.dataset.gid; updateContacts(); break;
+    case "hdel": confirmSheet("Xoá lần tương tác này?", "Xoá", () => deleteHistory(id, el.dataset.hid)); break;
+    case "hcontact": closeSheet(); S.tab = "history"; S.hcontact = id; $("#view").innerHTML = ""; render(); window.scrollTo(0, 0); break;
+    case "hclear": S.hcontact = null; updateHistory(); break;
+    case "reminders": openSheet("reminders", head("Thiết lập nhắc nhở") + reminderBlock()); break;
+    case "setup-done": if (!S.settings.reminderSetup) Store.saveSettings({ reminderSetup: true }); break;
+    case "ics-daily": {
+      const ics = icsText({ title: "🤝 Vòng Tròn Kết Nối: xem ai cần liên lạc hôm nay", details: "Mở app: " + APP_URL + "\nƯu tiên người Quá hạn → Hôm nay → Sắp tới.", date: today(), hour: S.settings.reminderHour ?? 8, recur: "FREQ=DAILY" }, "daily-reminder");
+      await saveFile("nhac-hang-ngay-vong-tron-ket-noi.ics", ics, "Đã tải file .ics. Mở file để thêm vào Lịch iPhone.", "text/calendar;charset=utf-8");
+      if (!S.settings.reminderSetup) Store.saveSettings({ reminderSetup: true });
+      break;
+    }
+    case "ics-contact": {
+      const c = S.contacts[id];
+      if (c) await saveFile(`ket-noi-${norm(c.name).replace(/[^a-z0-9]+/g, "-")}.ics`, icsText(contactEvent(c), c.id + "-" + dueDate(c)), "Đã tải file .ics. Mở file để thêm vào Lịch iPhone.", "text/calendar;charset=utf-8");
+      break;
+    }
+    case "gedit": { const g = groups().find((x) => x.id === el.dataset.gid); if (g) openSheet("group", groupSheet(g)); break; }
+    case "gnew": openSheet("group", groupSheet(null)); break;
+    case "gicon": ev.preventDefault(); S.gform.icon = okIcon(el.dataset.ic); document.querySelectorAll("#gIc .chip").forEach((b) => b.classList.toggle("on", b === el)); break;
+    case "gcolor": S.gform.color = el.dataset.c; document.querySelectorAll("#gSw .sw").forEach((s) => s.classList.toggle("on", s === el)); break;
+    case "savegroup": {
+      const name = $("#gName").value.trim(); if (!name) return toast("Hãy nhập tên mẫu người.");
+      const freq = parseInt($("#gFreq").value, 10) || 30;
+      await Store.saveGroup({ id: S.gform.id, name, icon: S.gform.icon, color: S.gform.color, freq, order: S.gform.order });
+      if ($("#gApply")?.checked) for (const c of contactList().filter((c) => c.groupId === S.gform.id && c.freq !== freq)) await Store.saveContact({ ...c, freq });
+      closeSheet(); break;
+    }
+    case "gdel": { const g = groups().find((x) => x.id === S.gform.id); if (g) confirmSheet(`Xoá mẫu “${g.name}”?`, "Xoá mẫu", () => Store.saveGroup({ ...g, deleted: true })); break; }
+    case "sample": addSamples(); break;
+    case "export": await saveFile(`vong-tron-ket-noi-sao-luu-${today()}.json`, JSON.stringify({ app: "vongtronketnoi", v: 1, contacts: contactList(), groups: S.groupDocs, settings: S.settings }, null, 2), "Đã xuất bản sao lưu.", "application/json;charset=utf-8"); break;
+  }
+});
+document.addEventListener("input", (ev) => {
+  if (ev.target.id === "q") { S.q = ev.target.value; updateContacts(); }
+  if (ev.target.id === "hq") { S.hq = ev.target.value; updateHistory(); }
+  if (ev.target.id === "fFreq" && S.form) { S.form.touched = true; document.querySelectorAll("#fPresets .chip").forEach((c) => c.classList.toggle("on", c.dataset.n === ev.target.value)); }
+  if (ev.target.id === "lDate" && S.log) {
+    const c = S.contacts[S.log.id], d = ev.target.value;
+    if (c && isDate(d)) $("#lPreview").innerHTML = `Hạn kết nối tiếp theo: <b>${fmt(addDays(d > c.last ? d : c.last, c.freq))}</b> (mỗi ${c.freq} ngày)`;
+  }
+});
+document.addEventListener("change", async (ev) => {
+  const t = ev.target, k = t.dataset.change;
+  if (k === "sf") { S.sf = t.value; updateContacts(); }
+  else if (k === "sort") { S.sort = t.value; updateContacts(); }
+  else if (k === "hch") { S.hch = t.value; updateHistory(); }
+  else if (k === "hour") Store.saveSettings({ reminderHour: parseInt(t.value, 10) });
+  else if (t.id === "fGroup" && S.form && !S.form.touched) {
+    const g = groups().find((x) => x.id === t.value);
+    if (g) { $("#fFreq").value = g.freq; document.querySelectorAll("#fPresets .chip").forEach((c) => c.classList.toggle("on", +c.dataset.n === g.freq)); }
+  } else if (t.id === "fPhoto" && t.files[0]) {
+    S.form.photo = await resizePhoto(t.files[0]);
+    const tmp = { name: $("#fName").value || "?", photo: S.form.photo, groupId: $("#fGroup").value };
+    $("#fAvatar").innerHTML = avatar(tmp, true).replace('class="avatar big"', 'class="avatar big" style="margin:0 auto"');
+  } else if (t.id === "importFile" && t.files[0]) {
+    if (!S.ready) return toast("Đợi dữ liệu tải xong đã nhé.");
+    try {
+      const data = JSON.parse(await t.files[0].text());
+      const list = Array.isArray(data.contacts) ? data.contacts : [];
+      let n = 0;
+      for (const c of list) if (c && c.name && isDate(c.last)) { await Store.saveContact({ ...c, id: c.id || uid() }); n++; }
+      if (data.groups && typeof data.groups === "object") for (const g of Object.values(data.groups)) if (g && g.id && g.name) await Store.saveGroup(g);
+      toast(`Đã nhập ${n} liên hệ.`);
+    } catch (e) { toast("File sao lưu không hợp lệ."); }
+    t.value = "";
+  }
+});
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && S.sheet) closeSheet(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { if (S.pending) S.leftApp = true; return; }
+  render();
+  if (S.pending && S.leftApp) {
+    const p = S.pending; S.pending = null; S.leftApp = false;
+    setTimeout(() => openLog(p.id, p.ch, true), 350);
+  }
+});
+
+init();
+</script>
+</body>
+</html>

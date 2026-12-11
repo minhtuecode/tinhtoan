@@ -1,0 +1,12 @@
+{
+  "name": "Vòng Tròn Kết Nối",
+  "short_name": "Kết Nối",
+  "start_url": "vong-tron-ket-noi.html",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#007aff",
+  "icons": [
+    { "src": "vong-tron-ket-noi-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "vong-tron-ket-noi-icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
